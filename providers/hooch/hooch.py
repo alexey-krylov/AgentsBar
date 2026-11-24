@@ -77,6 +77,8 @@ def metadata_cache(request):
         try:
             Path(directory).mkdir(parents=True, exist_ok=True)
             db = sqlite3.connect(str(Path(directory) / "headers.sqlite3"), timeout=0.05)
+            db.execute("CREATE TABLE IF NOT EXISTS completions "
+                       "(path TEXT PRIMARY KEY, signature TEXT, turn TEXT, finished REAL)")
             db.execute("CREATE TABLE IF NOT EXISTS headers (path TEXT PRIMARY KEY, signature TEXT, data TEXT)")
         except (OSError, sqlite3.Error):
             if db:
@@ -168,14 +170,43 @@ def open_uri(client, key, live):
     return live["open_uri"] + separator + "session=" + quote(key["native_id"], safe="")
 
 
-def session(store_id, client, path, meta, live):
+def stored_completion(path, native_id, last_activity, db):
+    """Verify the final assistant turn, preserving its time across later edits."""
+    if not last_activity or path.is_symlink():
+        return None
+    try:
+        stat = path.stat()
+        signature = f"{stat.st_ino}:{stat.st_size}:{stat.st_mtime_ns}"
+        cached = db.execute("SELECT signature, turn, finished FROM completions WHERE path=?",
+                            (str(path),)).fetchone() if db is not None else None
+        if cached and cached[0] == signature:
+            return (cached[1], cached[2]) if cached[1] else None
+        data = json.loads(path.read_bytes())
+        if not isinstance(data, dict) or data.get("sessionId") != native_id:
+            return None
+        messages = data.get("messages")
+        if not isinstance(messages, list):
+            return None
+        last = next((m for m in reversed(messages) if isinstance(m, dict)
+                     and m.get("kind") in ("assistant", "user")), {})
+        turn, finished = None, None
+        if last.get("kind") == "assistant" and last.get("finish") in ("stop", "length") and isinstance(last.get("id"), str):
+            turn = last["id"]
+            finished = cached[2] if cached and cached[1] == turn else last_activity
+        if db is not None:
+            db.execute("INSERT OR REPLACE INTO completions VALUES (?, ?, ?, ?)", (str(path), signature, turn, finished))
+        return (turn, finished) if turn else None
+    except (OSError, ValueError, sqlite3.Error):
+        return None
+
+
+def session(store_id, client, path, meta, live, request, db):
     native_id = meta["id"]
     is_chat = path.parents[2].name == "_chats"
     if is_chat and not isinstance(meta.get("chat"), dict):
         raise ValueError("Chat folder has no chat header")
     agent = meta.get("agent")
     agent = agent if isinstance(agent, dict) else {}
-    # A persisted start marker also survives a crashed editor. It cannot prove liveness.
     phase = "idle" if "activeRunStartedAt" in meta and meta["activeRunStartedAt"] is None else "unknown"
     row = {
         "key": {"provider_id": "hooch", "store_id": store_id, "native_id": native_id},
@@ -201,6 +232,20 @@ def session(store_id, client, path, meta, live):
             row["completed_at"] = completed
         if isinstance(live.get("turn_id"), str):
             row["turn_id"] = live["turn_id"]
+    elif "lastOutcome" in meta:
+        started = timestamp(meta.get("activeRunStartedAt"))
+        activity = timestamp(meta.get("lastActivityAt"))
+        now = request["now"]
+        if started is not None and meta["lastOutcome"] is None and started <= now + 1:
+            latest = max(started, activity or started)
+            if now - 1800 <= latest <= now + 1:
+                row.update(phase="working", state_since=started, last_activity_at=latest,
+                           evidence="recent_run_start")
+        elif (phase == "idle" and meta["lastOutcome"] == "completed" and activity
+              and (activity >= request["since"] or request.get("op") == "lookup")):
+            completed = stored_completion(path.with_name("transcript.json"), native_id, activity, db)
+            if completed:
+                row.update(turn_id=completed[0], completed_at=completed[1], evidence="finished_transcript")
     if open_uri(client, row["key"], live):
         row["actions"].insert(0, "open")
     return row
@@ -253,7 +298,7 @@ def read_store(store_id, store, request, db, wanted=None):
                 if path.is_symlink():
                     continue
                 meta = get_meta(path, db)
-                row = session(store_id, client, path, meta, live.get(child.name))
+                row = session(store_id, client, path, meta, live.get(child.name), request, db)
                 if not row.get("cwd") and section.name not in ("_none", "_chats"):
                     if not read_workspace:
                         fallback_folder = first_workspace_folder(section)

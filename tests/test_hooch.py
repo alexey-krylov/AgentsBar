@@ -5,6 +5,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from agentsbar import services
+from agentsbar.menu import group
+from agentsbar.protocol import key_token
+from agentsbar.state import State
 from providers.hooch import hooch
 
 
@@ -43,6 +47,55 @@ class HoochTests(unittest.TestCase):
         with patch.object(hooch.subprocess, "run") as opened:
             self.assertTrue(hooch.act(dict(self.request, action="reveal_folder"))["ok"])
             self.assertEqual(opened.call_args[0][0], ["/usr/bin/open", str(new)])
+
+    def test_disk_only_run_before_first_reply_and_stable_completion(self):
+        self.write_meta("project", activeRunStartedAt=118, lastOutcome=None)
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertEqual((row["phase"], row["state_since"]), ("working", 118))
+        stale, = hooch.scan(dict(self.request, now=2000))["sessions"]
+        self.assertEqual(stale["phase"], "unknown")
+        path = self.write_meta("project", activeRunStartedAt=None, lastOutcome="completed", lastActivityAt=160)
+        wire = path.with_name("transcript.json")
+        transcript = {"sessionId": "session-a", "messages": [{"kind": "user", "id": "u"},
+                      {"kind": "assistant", "id": "a1", "finish": "stop"}]}
+        wire.write_text(json.dumps(transcript))
+        end, = hooch.scan(dict(self.request, now=161))["sessions"]
+        self.assertEqual((end["phase"], end["turn_id"], end["completed_at"]), ("idle", "a1", 160))
+        self.write_meta("project", activeRunStartedAt=None, lastOutcome="completed", lastActivityAt=180)
+        wire.write_text(json.dumps(transcript, indent=2))
+        again, = hooch.scan(dict(self.request, now=181))["sessions"]
+        self.assertEqual(again["completed_at"], 160)
+        transcript["messages"].append({"kind": "user", "id": "u2"})
+        wire.write_text(json.dumps(transcript))
+        newer, = hooch.scan(dict(self.request, now=182))["sessions"]
+        self.assertNotIn("completed_at", newer)
+
+    def test_disk_only_completion_speaks_once_after_first_reply(self):
+        state = State(self.root.parent / "panel")
+        self.addCleanup(state.db.close)
+        config = {"providers": {"claude": {"enabled": False}}, "notify_phrases": ["Done"],
+                  "notify_threshold_sec": 30, "fresh_sec": 3600, "ack_sec": 3600}
+        def tick(now):
+            row, = hooch.scan(dict(self.request, now=now))["sessions"]
+            rank = group(row, {}, now, config)
+            services._events(state, [(rank, key_token(row["key"]), row, {})], config, now, {})
+            return row["phase"]
+
+        path = self.write_meta("project", activeRunStartedAt=100, lastOutcome=None)
+        with patch.object(services, "channels", return_value={"voice"}), patch.object(services, "spawn") as spawn:
+            self.assertEqual(tick(101), "working")
+            spawn.assert_not_called()
+            self.write_meta("project", activeRunStartedAt=None, lastOutcome="completed", lastActivityAt=131)
+            path.with_name("transcript.json").write_text(json.dumps({"sessionId": "session-a", "messages": [
+                {"kind": "user", "id": "u", "createdAt": "1970-01-01T00:01:40.700Z"},
+                {"kind": "assistant", "id": "a", "finish": "stop", "blocks": [
+                    {"type": "text", "text": "*-- Review - Checked the project*"}]}]}))
+            self.assertEqual(tick(132), "idle")
+            tick(137)
+            spawn.assert_called_once()
+            args = spawn.call_args.args[0]
+            self.assertEqual(Path(args[1]).name, "speak-notification.sh")
+            self.assertEqual(args[-1], "Done. [[slnc 100]] Checked the project")
 
     def test_old_header_no_model_and_completed_outcome_is_not_timed(self):
         self.write_meta("_none", lastOutcome="completed", rootUri="file:///tmp/my%20folder", archived={"reason":"manual"})

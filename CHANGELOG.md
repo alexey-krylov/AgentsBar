@@ -8,7 +8,7 @@ First release of Agents Bar. A single SwiftBar menu tracks conversations across 
 
 - **Claude Code** reads local transcripts and hook events, including requests for approval and subagent activity. Existing Claude Agents Bar hooks can feed both plugins. The importer brings over bookmarks, tags, acknowledgements and hidden sessions.
 - **Codex** tracks VS Code and terminal conversations from local rollouts. It reads turn and tool events, context usage and account quota windows. Available actions include opening an editor thread and resuming a terminal conversation.
-- **Hooch Code** discovers workspace and projectless chats in VS Code and VSCodium, including conversations with local models. A cooperating editor window supplies live status and direct navigation.
+- **Hooch Code** discovers workspace and projectless chats in VS Code and VSCodium, including conversations with local models. The disk reader shows a newly started run and recognizes a finished reply even without window integration. A cooperating editor window supplies exact live phases and direct navigation.
 - **Kimi Code** recognizes sessions used by the standalone Moonshot editor extension and displays its own source badge. The session submenu can reveal the conversation folder in Finder.
 
 ### Menu and notifications

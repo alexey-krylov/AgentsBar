@@ -18,6 +18,7 @@ class SwiftBarTests(unittest.TestCase):
             native = "00000000-0000-4000-8000-000000000001"
             stores = {pid: {"stores": [{"id": "profile", "root": str(folder / pid)}]}
                       for pid in ("claude", "codex", "hooch")}
+            stores["kimi"] = {"root": str(folder / "kimi")}
             config = folder / "settings"
             config.mkdir()
             (config / "config.json").write_text(json.dumps({"providers": stores, "language":"en", "menubar_icon":"Agents Bar", "notify_on_wait":False, "notify_on_stop":False, "usage_monitor":"off"}))
