@@ -1,0 +1,9 @@
+{
+  "api_version": 1,
+  "id": "claude",
+  "name": "Claude Code",
+  "icon": "✳︎",
+  "short_name": "CL",
+  "executable": "main.py",
+  "editor_extension": "anthropic.claude-code"
+}

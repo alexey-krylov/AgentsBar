@@ -1,0 +1,132 @@
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from providers.hooch import hooch
+
+
+class HoochTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "store"
+        self.key = {"provider_id": "hooch", "store_id": "test", "native_id": "session-a"}
+        self.request = {"config": {"stores": [{"id": "test", "root": str(self.root), "client": "vscodium"}]},
+                        "now": 120, "since": 60, "keys": [self.key], "key": self.key,
+                        "cache_dir": str(Path(temp.name) / "cache")}
+
+    def write_meta(self, section, **changes):
+        path = self.root / "v2/ws" / section / "sessions/session-a/meta.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = {"id": "session-a", "schemaVersion": 2, "title": "First chat", "lastActivityAt": "1970-01-01T00:01:30Z"}
+        path.write_text(json.dumps(dict(data, **changes)))
+        return path
+
+    def live(self, **changes):
+        directory = self.root / "agents-bar/v1/windows"
+        directory.mkdir(parents=True, exist_ok=True)
+        data = {"version": 1, "window_id": "window-one", "observed_at": 109, "expires_at": 140,
+                "sessions": [{"id": "session-a", "phase": "waiting", "event_at": 70, "turn_id": "turn-1"}]}
+        (directory / "window-one.json").write_text(json.dumps(dict(data, **changes)))
+
+    def test_local_chat_follows_move_preserving_key_and_revalidating_reveal(self):
+        old = self.write_meta("_chats", chat={"folder": "/tmp/local-chat"}, agent={"name": "Pi", "model": "qwen3"})
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertEqual((row["key"], row["cwd"], row["model"], row["executor"]), (self.key, "/tmp/local-chat", "qwen3", "Pi"))
+        new = self.root / "v2/ws/project/sessions/session-a"
+        new.parent.mkdir(parents=True)
+        shutil.move(str(old.parent), str(new))
+        self.assertIsNone(hooch.lookup(self.request)["results"][0]["session"]["cwd"])
+        with patch.object(hooch.subprocess, "run") as opened:
+            self.assertTrue(hooch.act(dict(self.request, action="reveal_folder"))["ok"])
+            self.assertEqual(opened.call_args[0][0], ["/usr/bin/open", str(new)])
+
+    def test_old_header_no_model_and_completed_outcome_is_not_timed(self):
+        self.write_meta("_none", lastOutcome="completed", rootUri="file:///tmp/my%20folder", archived={"reason":"manual"})
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertTrue(row["archived"])
+        self.assertIsNone(row["model"])
+        self.assertEqual(row["phase"], "unknown")
+        self.assertEqual(row["cwd"], "/tmp/my folder")
+        self.assertNotIn("completed_at", row)
+        self.assertEqual(row["actions"], ["reveal_folder"])
+        self.assertEqual(hooch.scan(dict(self.request, since=110))["sessions"], [])
+        self.assertEqual(hooch.lookup(self.request)["results"][0]["status"], "found")
+
+    def test_older_project_session_uses_first_workspace_folder(self):
+        path = self.write_meta("project")
+        workspace = path.parents[2] / "workspace.json"
+        workspace.write_text(json.dumps({"schemaVersion": 1, "folders": ["/tmp/project", "/tmp/extra"]}))
+        self.assertEqual(hooch.scan(self.request)["sessions"][0]["cwd"], "/tmp/project")
+
+    def test_waiting_and_expiration_after_crash(self):
+        self.write_meta("project", activeRunStartedAt="1970-01-01T00:01:00Z", worktree={"folder": "/tmp/tree"}, folders={"working": "/tmp/folder"})
+        self.live()
+        row, = hooch.scan(dict(self.request, since=119))["sessions"]
+        self.assertEqual((row["phase"], row["cwd"]), ("waiting", "/tmp/tree"))
+        self.assertEqual(row["turn_id"], "turn-1")
+        self.assertTrue("open" not in row["actions"])
+        expired, = hooch.scan(dict(self.request, now=140))["sessions"]
+        self.assertEqual(expired["phase"], "unknown")
+        self.assertFalse(hooch.act(dict(self.request, action="open", now=140))["ok"])
+
+    def test_exact_editor_route_preserves_window_and_rechecks_lease(self):
+        self.write_meta("project")
+        uri = "vscodium://hooch-code.hooch-code/session/window-one?windowId=2"
+        self.live(open_uri=uri)
+        self.assertEqual(hooch.scan(self.request)["sessions"][0]["actions"][0], "open")
+        with patch.object(hooch.subprocess, "run") as opened:
+            self.assertTrue(hooch.act(dict(self.request, action="open"))["ok"])
+            self.assertEqual(opened.call_args[0][0], ["/usr/bin/open", uri + "&session=session-a"])
+            self.assertFalse(hooch.act(dict(self.request, now=141, action="open"))["ok"])
+            self.assertEqual(opened.call_count, 1)
+        self.live(open_uri="https://example.org/session/window-one")
+        self.assertEqual(hooch.scan(self.request)["sessions"][0]["actions"], ["reveal_folder"])
+
+    def test_reachable_session_with_no_live_observation_keeps_metadata_phase(self):
+        self.write_meta("project", activeRunStartedAt=65)
+        uri = "vscodium://hooch-code.hooch-code/session/window-one?windowId=2"
+        self.live(open_uri=uri, sessions=[{"id": "session-a", "phase": None, "event_at": 60}])
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertEqual((row["phase"], row["actions"]), ("unknown", ["open", "reveal_folder"]))
+
+    def test_stable_completion_only_from_live_event(self):
+        self.write_meta("project", lastOutcome="completed")
+        self.live(sessions=[{"id": "session-a", "phase": "idle", "event_at": 102, "completed_at": 101}])
+        row, = hooch.scan(dict(self.request, now=120))["sessions"]
+        self.assertEqual(row["completed_at"], 101)
+        self.assertEqual(hooch.scan(dict(self.request, now=125))["sessions"][0]["completed_at"], 101)
+
+    def test_unavailable_store_and_invalid_file_distinct_from_missing(self):
+        status = lambda: hooch.lookup(self.request)["results"][0]["status"]
+        self.assertEqual(status(), "unavailable")
+        path = self.write_meta("work")
+        path.write_text('{broken')
+        self.assertTrue(hooch.scan(self.request)["partial"])
+        self.assertEqual(status(), "unavailable")
+        path.unlink()
+        self.assertEqual(status(), "unavailable")
+        path.parent.rmdir()
+        self.assertEqual(status(), "missing")
+
+    def test_cached_header_invalidated_by_atomic_replacement(self):
+        path = self.write_meta("work")
+        self.assertEqual(hooch.scan(self.request)["sessions"][0]["title"], "First chat")
+        new = path.with_suffix(".new")
+        new.write_text(path.read_text().replace("First chat", "Next title"))
+        new.replace(path)
+        self.assertEqual(hooch.scan(self.request)["sessions"][0]["title"], "Next title")
+
+    def test_duplicate_identity_and_foreign_key(self):
+        self.write_meta("a")
+        self.write_meta("b")
+        self.assertEqual(hooch.lookup(self.request)["results"][0]["status"], "unavailable")
+        bad = dict(self.key, native_id="../outside")
+        self.assertFalse(hooch.act(dict(self.request, key=bad, action="reveal_folder"))["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

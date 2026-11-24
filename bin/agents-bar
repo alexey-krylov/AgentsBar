@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Command-line lifecycle entry point for Agents Bar."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from agentsbar.lifecycle import main
+
+if __name__ == "__main__":
+    sys.exit(main())

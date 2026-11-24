@@ -1,0 +1,9 @@
+{
+  "api_version": 1,
+  "id": "hooch",
+  "name": "Hooch Code",
+  "icon": "Ⓗ",
+  "short_name": "H",
+  "executable": "hooch.py",
+  "editor_extension": "hooch-code.hooch-code"
+}

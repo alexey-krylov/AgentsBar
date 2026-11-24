@@ -1,0 +1,9 @@
+{
+  "api_version": 1,
+  "id": "kimi",
+  "name": "Kimi Code",
+  "icon": "Ⓚ",
+  "short_name": "K",
+  "executable": "kimi.py",
+  "editor_extension": "moonshot-ai.kimi-code"
+}

@@ -1,0 +1,63 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh working", "async": true }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh working", "async": true }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh working", "async": true }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh waiting", "async": true }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh waiting", "async": true }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/notify-wait.sh", "async": true }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh idle", "async": true }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/notify-stop.sh", "async": true }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${HOME}/.claude/hooks/agent-state.sh stopped", "async": true }
+        ]
+      }
+    ]
+  }
+}

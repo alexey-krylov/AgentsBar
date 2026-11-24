@@ -1,0 +1,9 @@
+{
+  "api_version": 1,
+  "id": "codex",
+  "name": "Codex",
+  "icon": "⬡",
+  "short_name": "Cx",
+  "executable": "provider.py",
+  "editor_extension": "openai.chatgpt"
+}

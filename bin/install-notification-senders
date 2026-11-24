@@ -1,0 +1,83 @@
+#!/usr/bin/python3
+"""Install a signed terminal-notifier application with each provider's local icon."""
+import hashlib
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from agentsbar.app import settings
+from agentsbar.lifecycle import app_home
+from agentsbar.notification_icons import notification_brand, sender_binary
+from agentsbar.protocol import discover
+
+
+def install(template, owner, label, icon):
+    target = sender_binary(owner).parents[2]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    identifier = "local.agentsbar.sender." + owner
+    info_file = Path("Contents/Info.plist")
+    digest = hashlib.sha256(icon.read_bytes() + (template / info_file).read_bytes()).hexdigest()
+    if target.exists():
+        if target.is_symlink():
+            raise ValueError(f"Unexpected link at {target}")
+        old = plistlib.loads((target / info_file).read_bytes())
+        if old.get("CFBundleIdentifier") != identifier:
+            raise ValueError(f"Another application owns {target}")
+        if old.get("AgentsBarArtworkDigest") == digest and sender_binary(owner).is_file():
+            subprocess.run(["/usr/bin/codesign", "--verify", str(target)], check=True)
+            return target
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp) / target.name
+        shutil.copytree(template, stage, symlinks=True)
+        info = plistlib.loads((stage / info_file).read_bytes())
+        info.update(CFBundleIdentifier=identifier, CFBundleName=label, CFBundleDisplayName=label,
+                    CFBundleIconFile="Provider.icns", AgentsBarArtworkDigest=digest)
+        (stage / info_file).write_bytes(plistlib.dumps(info))
+        icons = Path(tmp) / "Provider.iconset"
+        icons.mkdir()
+        for size in (16, 32, 128, 256, 512):
+            for scale in (1, 2):
+                suffix = "@2x" if scale == 2 else ""
+                dest = icons / f"icon_{size}x{size}{suffix}.png"
+                subprocess.run(["/usr/bin/sips", "-s", "format", "png", "-z", str(size * scale),
+                                str(size * scale), str(icon), "--out", str(dest)], stdout=subprocess.DEVNULL, check=True)
+        subprocess.run(["/usr/bin/iconutil", "-c", "icns", str(icons), "-o",
+                        str(stage / "Contents/Resources/Provider.icns")], check=True)
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(stage)], check=True)
+        subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(stage)], check=True)
+        previous = Path(tmp) / "previous.app"
+        if target.exists():
+            target.rename(previous)
+        try:
+            stage.rename(target)
+        except OSError:
+            if previous.exists():
+                previous.rename(target)
+            raise
+    return target
+
+
+def main():
+    template = next((p for p in (Path("/opt/homebrew/opt/terminal-notifier/terminal-notifier.app"),
+                                 Path("/usr/local/opt/terminal-notifier/terminal-notifier.app"),
+                                 Path("/Applications/terminal-notifier.app")) if p.is_dir()), None)
+    if not template:
+        raise ValueError("Install terminal-notifier before setting up notification senders.")
+    config = settings(app_home())
+    providers, _ = discover(config)
+    for owner in providers:
+        name, icon = notification_brand(owner, config)
+        if icon:
+            bundle = install(template, owner, "Agents Bar · " + name, icon)
+            register = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+            subprocess.run([register, "-f", str(bundle)], check=True)
+            print(bundle)
+
+
+if __name__ == "__main__":
+    main()
