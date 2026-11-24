@@ -135,7 +135,10 @@ class CodexTests(unittest.TestCase):
             self.assertFalse(codex.act(request)["ok"])
             self.store["editor_scheme"] = "vscodium"
             self.assertTrue(codex.act(request)["ok"])
-            self.assertEqual(["/usr/bin/open","vscodium://openai.chatgpt/local/" + FIRST], run.call_args.args[0])
+            self.assertEqual(["/bin/bash", str(codex.RAISE_AND_OPEN),
+                              "vscodium://openai.chatgpt/local/" + FIRST,
+                              str(self.base), "/Applications/VSCodium.app"], run.call_args.args[0])
+            self.assertTrue(codex.RAISE_AND_OPEN.is_file())
             self.assertFalse(codex.act(dict(request, key=dict(self.key, native_id="../auth.json")))["ok"])
             self.file(source="cli")
             self.append(p, event("task_started", 950))

@@ -26,7 +26,13 @@ ROW_TYPE = re.compile(rb'"type"\s*:\s*"(session_meta|event_msg|turn_context|resp
 MAX_LINE = 2 * 1024 * 1024
 PER_FILE = 4 * 1024 * 1024
 PER_TICK = 24 * 1024 * 1024
-EDITOR_SCHEMES = {"vscode", "vscodium", "cursor", "vscode-insiders"}
+EDITOR_APPS = {
+    "vscode": "/Applications/Visual Studio Code.app",
+    "vscodium": "/Applications/VSCodium.app",
+    "cursor": "/Applications/Cursor.app",
+    "vscode-insiders": "/Applications/Visual Studio Code - Insiders.app",
+}
+RAISE_AND_OPEN = Path(__file__).resolve().parents[2] / "compat/claude/hooks/raise-and-open.sh"
 
 
 def timestamp(value):
@@ -308,7 +314,7 @@ def describe(store, native, path, stat, state, title, archived, now, ttl):
         cwd = None
     if cwd and Path(cwd).is_dir():
         actions.append("reveal_folder")
-    if client == "vscode" and store.get("editor_scheme") in EDITOR_SCHEMES:
+    if client == "vscode" and store.get("editor_scheme") in EDITOR_APPS:
         actions.insert(0, "open")
     if client == "terminal" and phase == "idle" and "reveal_folder" in actions and not archived and cli_binary(store):
         actions.insert(0, "resume_terminal")
@@ -481,7 +487,9 @@ def act(request):
     row, store, root, path = item
     if action == "open":
         url = store["editor_scheme"] + "://openai.chatgpt/local/" + key["native_id"]
-        argv = ["/usr/bin/open", url]
+        # Omit the Claude session ID: the helper only needs the workspace
+        # to focus the editor before delivering this thread's URL.
+        argv = ["/bin/bash", str(RAISE_AND_OPEN), url, row["cwd"] or "", EDITOR_APPS[store["editor_scheme"]]]
     elif action == "reveal_file":
         argv = ["/usr/bin/open", "-R", str(path)]
     elif action == "reveal_folder":

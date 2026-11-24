@@ -21,7 +21,7 @@ A complete entry for the top-level `providers` object in Agents Bar configuratio
 }
 ```
 
-`editor_scheme`, `codex_bin`, and `hook_dir` are optional. Leaving the editor scheme unset gives an editor session a Finder reveal action. For a locally verified setup, set the scheme to `vscode`, `vscode-insiders`, `vscodium`, or `cursor` to enable opening `openai.chatgpt/local/<thread-id>`. The installed editor selects the target window; verify this in your multi-window setup.
+`editor_scheme`, `codex_bin`, and `hook_dir` are optional. Leaving the editor scheme unset gives an editor session a Finder reveal action. For a locally verified setup, set the scheme to `vscode`, `vscode-insiders`, `vscodium`, or `cursor` to enable opening `openai.chatgpt/local/<thread-id>`. A notification click or menu open first asks the editor to focus the workspace containing the session’s working directory, then opens the thread URL. If the directory or editor application cannot be located, the URL goes directly to the editor.
 
 For a CLI session with a confirmed completed or interrupted turn, Agents Bar can launch `codex resume <thread-id>` in macOS Terminal with the original working directory and the configured `CODEX_HOME`. Set `codex_bin` when SwiftBar's PATH omits the binary. A rollout identifies the session's original client. Targeting a currently attached terminal window requires a separate terminal binding.
 
