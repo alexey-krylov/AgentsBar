@@ -486,7 +486,10 @@ def act(request):
         return {"ok": False, "error": "Action unavailable for this thread"}
     row, store, root, path = item
     if action == "open":
-        url = store["editor_scheme"] + "://openai.chatgpt/local/" + key["native_id"]
+        route = "openai.chatgpt/local"
+        if store.get("editor_open_with") == "codex_sessions":
+            route = "alexey-local.codex-session-manager/open"
+        url = f'{store["editor_scheme"]}://{route}/{key["native_id"]}'
         # Omit the Claude session ID: the helper only needs the workspace
         # to focus the editor before delivering this thread's URL.
         argv = ["/bin/bash", str(RAISE_AND_OPEN), url, row["cwd"] or "", EDITOR_APPS[store["editor_scheme"]]]

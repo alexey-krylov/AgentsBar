@@ -138,6 +138,10 @@ class CodexTests(unittest.TestCase):
             self.assertEqual(["/bin/bash", str(codex.RAISE_AND_OPEN),
                               "vscodium://openai.chatgpt/local/" + FIRST,
                               str(self.base), "/Applications/VSCodium.app"], run.call_args.args[0])
+            self.store["editor_open_with"] = "codex_sessions"
+            self.assertTrue(codex.act(request)["ok"])
+            self.assertEqual("vscodium://alexey-local.codex-session-manager/open/" + FIRST,
+                             run.call_args.args[0][2])
             self.assertTrue(codex.RAISE_AND_OPEN.is_file())
             self.assertFalse(codex.act(dict(request, key=dict(self.key, native_id="../auth.json")))["ok"])
             self.file(source="cli")
