@@ -14,7 +14,7 @@ import time
 
 from .app import settings
 from .protocol import ROOT, discover, snapshot
-from compat.claude.claude_agents_bar import usage_monitor
+from .runtime import usage_monitor
 
 
 PLUGIN = ROOT / "agents-bar.5s.py"
@@ -259,8 +259,7 @@ def usage(config, name):
     if not root.is_dir():
         raise ValueError(f"Claude store is unavailable: {root}")
     # The foreground get_usage call uses the selected CLI authentication.
-    # The legacy cache and retirement routine are account-wide and therefore
-    # inappropriate for explicit custom stores.
+    # Read quota data for this profile rather than the default account cache.
     previous_root = os.environ.get("CLAUDE_CONFIG_DIR")
     try:
         os.environ["CLAUDE_CONFIG_DIR"] = str(root)

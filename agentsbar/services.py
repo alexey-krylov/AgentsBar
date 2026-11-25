@@ -13,9 +13,7 @@ import subprocess
 import tempfile
 import time
 
-from compat.claude.claude_agents_bar import actions as legacy_actions, usage_alerts, usage_monitor
-
-from .compat import CLAUDE_ROOT, core, legacy_render, sidecars
+from .runtime import actions, core, render, sidecars, usage_alerts, usage_monitor
 from .i18n import t
 from .notification_icons import notification_brand, sender_binary
 from .protocol import ROOT, snapshot, timestamp
@@ -132,7 +130,7 @@ def stats_today(providers, cache, config, now):
             except (OSError, ValueError, KeyError, TypeError) as error:
                 lines.append(provider.name + " · " + str(error))
     if legacy_profile(config):
-        lines += ["", "Claude Code", legacy_actions._format_stats_dialog(legacy_actions._collect_stats_today(now))]
+        lines += ["", "Claude Code", actions._format_stats_dialog(actions._collect_stats_today(now))]
     script = 'on run args\n display dialog (item 1 of args) with title (item 2 of args) buttons {"OK"} default button "OK"\nend run'
     spawn(["/usr/bin/osascript", "-e", script, "--", "\n".join(lines), t("stats.title").replace("Claude Code", "Agents Bar")])
 
@@ -241,7 +239,7 @@ def claude_notification(state, row, kind, config, prefs):
     settings = {**config, **store}
     settings.update(notify_audio=effective["audio"], multi_workspace_mode=effective["multi_workspace"])
     env = helper_environment(settings, state.directory / "cache" / "claude")
-    script = str(CLAUDE_ROOT / "hooks" / ("notify-" + kind + ".sh"))
+    script = str(ROOT / "providers/claude/hooks" / ("notify-" + kind + ".sh"))
     native, cwd = row["key"]["native_id"], row.get("cwd") or ""
     if kind == "stop":
         data = json.dumps(dict(session_id=native, transcript_path=row["transcript_path"], cwd=cwd))
@@ -313,7 +311,7 @@ def notification(state, token, row, kind, config, prefs, now):
         if os.access(sender, os.X_OK):
             notifier = str(sender)
             icon = None
-        project = legacy_render.banner_subtitle(row.get("cwd") or "")
+        project = render.banner_subtitle(row.get("cwd") or "")
         subtitle = " · ".join(part for part in (source, project) if part)
         if notifier:
             args = [notifier, "-title", heading, "-message", body, "-group", "AgentsBar-" + token]

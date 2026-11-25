@@ -1,10 +1,28 @@
 """Collect provider responses in parallel, then update the local cache in one transaction."""
 
 from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
 import time
 
-from .compat import enrich_folders
+from .runtime import sidecars
 from .protocol import decode_key, key_token, snapshot
+
+
+def enrich_folders(rows):
+    cache = {}
+    for row in rows.values():
+        path = row.get("cwd")
+        if row.get("unavailable") or not isinstance(path, str) or not os.path.isabs(path):
+            continue
+        if path not in cache:
+            folder = sidecars.project_path(path)
+            cache[path] = dict(project_dir=folder, project=Path(folder).name,
+                               is_worktree=sidecars.is_worktree_checkout(path),
+                               git_branch=sidecars.current_git_branch(path))
+        for name, value in cache[path].items():
+            if not row.get(name):
+                row[name] = value
 
 
 def valid_quota(entry, now):

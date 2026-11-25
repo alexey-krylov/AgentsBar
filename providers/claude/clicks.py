@@ -1,6 +1,9 @@
 """Read and merge ClaudeAgentsBar click timestamps under its shared writer lock."""
+import os
 from pathlib import Path
+import sys
 import tempfile
+import time
 
 from compatibility import sidecars
 
@@ -27,3 +30,12 @@ def record(root, timestamps):
                 temporary.replace(path)
             finally:
                 temporary.unlink(missing_ok=True)
+
+
+if __name__ == "__main__" and len(sys.argv) == 2:
+    from hook import IDENT
+    sid = sys.argv[1]
+    if IDENT.fullmatch(sid):
+        root = Path(os.environ.get("AGENTS_BAR_CLAUDE_ROOT", "~/.claude")).expanduser()
+        root.mkdir(parents=True, exist_ok=True)
+        record(root, {sid: int(time.time())})

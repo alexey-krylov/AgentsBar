@@ -1,12 +1,9 @@
 """Pure SwiftBar formatting. Pass only encoded keys and action IDs to the dispatcher."""
 
 from collections import Counter
-import io
 import os
-from contextlib import redirect_stdout
-from dataclasses import replace
 
-from .compat import core, legacy_render
+from .runtime import core, render as presentation
 from .i18n import t, lang
 
 from .protocol import ROOT
@@ -81,16 +78,13 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
     items.sort(key=lambda item: (item[0], -(item[2].get("last_activity_at") or 0), item[1]))
     counts = Counter(i[0] for i in items)
     compact = prefs.get("compact", str(int(config["compact"]))) == "1"
-    capture = io.StringIO()
-    core.CONFIG = replace(core.CONFIG, compact=compact)
-    with redirect_stdout(capture):
-        legacy_render._print_menubar({g: counts[g.order] for g in core.RenderGroup})
-    lines = [capture.getvalue().rstrip("\n"), "---"]
+    title = presentation.menubar_title({g: counts[g.order] for g in core.RenderGroup}, compact)
+    lines = [title, "---"]
     cwd_counts = Counter(os.path.normpath(i[2]["cwd"]) for i in items if i[0] == 0 and i[2].get("cwd"))
     collisions = {cwd for cwd, count in cwd_counts.items() if count > 1}
     if not items:
         duration = core._humanize_age(config["window_sec"], lang())
-        lines.append(legacy_render._dim(t("menu.no_sessions", duration=duration)) + " | " + legacy_render.PASSIVE)
+        lines.append(presentation._dim(t("menu.no_sessions", duration=duration)) + " | " + presentation.PASSIVE)
 
     def flat(members):
         previous = None

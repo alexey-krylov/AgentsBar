@@ -1,12 +1,12 @@
-import io
+import json
 import re
 import unittest
-from contextlib import redirect_stdout
+from pathlib import Path
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from agentsbar.compat import core, legacy_render
+from agentsbar.runtime import core
 from agentsbar.rows import ACK, FRESH, RESET, STALE, WAITING, WORKING, session_lines
 
 
@@ -111,37 +111,21 @@ class SessionRowTests(unittest.TestCase):
         self.assertFalse(any("provider-open" in line for line in rows))
 
     def test_reference_submenu_order_text_symbols_and_action_refresh(self):
-        # Compare the actual legacy formatter on the same data, including the
-        # installed Russian UI and the English default. The source row is new.
-        for language in ("en", "ru"):
-            with self.subTest(language=language), patch.object(core, "_LANG_CACHE", language), \
-                    patch.object(core, "ide_groups_mode", return_value="inline"):
-                old_session = core.Session(id="demo", hook_state="idle", group=core.RenderGroup.FRESH,
-                                           last_event_ts=980, age_sec=20, title="Release",
-                                           project="repo", project_dir="/fixture/repo", cwd="/fixture/tree",
-                                           git_branch="topic", entrypoint="cli", tag="orange",
-                                           is_worktree=True, is_bookmarked=True, ide_group="Releases",
-                                           model="test-model", context_used=120000)
-                buf = io.StringIO()
-                with redirect_stdout(buf):
-                    legacy_render._print_session_row(old_session)
-                old = buf.getvalue().splitlines()
-                new = self.lines(rank=1, mark={"bookmarked": 1, "tag": "orange"}, phase="idle",
+        expected = json.loads((Path(__file__).parent / "fixtures/session_row.json").read_text())
+        for lang_index, language in enumerate(("en", "ru")):
+            with self.subTest(language=language), patch.object(core, "_LANG_CACHE", language):
+                lines = self.lines(rank=1, mark={"bookmarked": 1, "tag": "orange"}, phase="idle",
                                  last_activity_at=980, title="Release", group="Releases", is_worktree=True,
-                                 model="test-model", context_used=120000, context_window_tokens=core.CONFIG.context_window_tokens,
+                                 model="test-model", context_used=120000, context_window_tokens=1000000,
                                  project="repo", project_dir="/fixture/repo", cwd="/fixture/tree", git_branch="topic",
                                  actions=["open", "reveal_file", "reveal_folder", "reveal_project", "remind", "delete"],
                                  folder_action_target="cwd")
-                new = [line for line in new if "sfimage=square.stack.3d.up" not in line]
-                def characteristics(line):
+                actual = []
+                for line in lines:
                     label, params = line.split(" | ")
-                    return label, re.findall(r"(?:^| )(sfimage|sfcolor|checked|refresh)=([^ ]+)", params)
-                self.assertEqual(old[0].split(" | ")[0], new[0].split(" | ")[0].replace("◇ ", "", 1))
-                self.assertEqual([characteristics(l)[0] for l in old[1:]],
-                                 [characteristics(l)[0] for l in new[1:]])
-                for old_line, new_line in zip(old[1:], new[1:]):
-                    self.assertEqual(dict(characteristics(old_line)[1]), dict(characteristics(new_line)[1]),
-                                     old_line.split(" | ")[0])
+                    attributes = re.findall(r"(?:^| )(sfimage|sfcolor|checked|refresh)=([^ ]+)", params)
+                    actual.append((label, dict(attributes)))
+                self.assertEqual(actual, [(row[lang_index], row[2]) for row in expected])
 
     def test_normalized_collision_click_age_and_editor_display(self):
         row = dict(self.row, cwd="/fixture/sub/../checkout/", display_client="VSCodium")

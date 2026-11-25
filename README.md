@@ -14,7 +14,7 @@ The circle shows attention state. Yellow covers working and waiting sessions, gr
 
 ## Install from a checkout
 
-Requires macOS, SwiftBar and Python 3.9 or newer at `/usr/bin/python3`. Keep the checkout outside the SwiftBar plugins directory. Choose a plugins directory in SwiftBar, then clone and set up Agents Bar:
+Requires macOS, SwiftBar and Python 3.9 or newer at `/usr/bin/python3`. Agents Bar can run in a fresh profile with its own Claude Code hooks. Keep the checkout outside the SwiftBar plugins directory. Choose a plugins directory in SwiftBar, then clone and set up Agents Bar:
 
 ```sh
 git clone https://github.com/alexey-krylov/AgentsBar.git

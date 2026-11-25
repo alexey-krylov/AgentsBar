@@ -1,10 +1,9 @@
 """Verify the presentation contract separately from individual source formats."""
 
-import json
 import string
 import unittest
 
-from agentsbar.compat import CLAUDE_ROOT, core
+from agentsbar.runtime import core
 
 
 class LocaleTests(unittest.TestCase):
@@ -22,7 +21,8 @@ class LocaleTests(unittest.TestCase):
         return sorted(name for _, name, _, _ in string.Formatter().parse(template) if name)
 
     def test_russian_uses_the_original_menu_vocabulary(self):
-        original = json.loads((CLAUDE_ROOT / "locales/ru.json").read_text())
-        for key in ("menu.bookmarks", "menu.remind_session", "menu.session", "menu.tags",
-                    "menu.refresh", "menu.tools", "menu.stats", "menu.notifications"):
-            self.assertEqual(core._t_for(key, "ru"), original[key])
+        labels = {"menu.bookmarks": "Закладки", "menu.remind_session": "Напомнить", "menu.session": "Сессия",
+                  "menu.tags": "Теги", "menu.refresh": "Обновить", "menu.tools": "Инструменты",
+                  "menu.stats": "Статистика", "menu.notifications": "Уведомления"}
+        for key, label in labels.items():
+            self.assertEqual(core._t_for(key, "ru"), label)

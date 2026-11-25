@@ -90,4 +90,4 @@ A terminal session with a live registered process offers **Raise terminal**. Thi
 
 Subscription usage comes from a locally available `agent-state.usage`. Each unexpired window appears in Stats. Cold indexing of large transcripts proceeds across multiple ticks. Incomplete trailing JSONL records are read when the writer appends their newline.
 
-The terminal tab-selection AppleScript and terminal attachment routines were adapted from [ClaudeAgentsBar](https://github.com/alexey-krylov/ClaudeAgentsBar). The upstream MIT license is included in [UPSTREAM-LICENSE](UPSTREAM-LICENSE).
+Agents Bar incorporates translations, menu and usage helpers, notification scripts and terminal integrations adapted from ClaudeAgentsBar revision `9a000498f89e9ac8df0f0c162dccbc19718edbdb`. The original MIT license accompanies the adapted code. [Upstream project](https://github.com/alexey-krylov/ClaudeAgentsBar) · [License](UPSTREAM-LICENSE)

@@ -14,9 +14,9 @@ from contextlib import closing
 from statusline import read_context
 
 import clicks
-from compatibility import COMPAT, core, helper_environment, inherited_options, locale, notification_events, sidecars
+from compatibility import PROVIDER_DIR, core, helper_environment, inherited_options, locale, notification_events, sidecars
 from editor import EDITORS, sidebar
-from history import index_database, pending_child, read_history
+from history import display_title, index_database, pending_child, read_history
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from agentsbar.provider import run
@@ -164,7 +164,7 @@ def session(store, path, db, now, since, parents, children, groups, archived, li
     event_owner = "PermissionRequest" if phase == "waiting" else "Stop"
     result = {
         "key": {"provider_id": "claude", "store_id": store["id"], "native_id": sid},
-        "title": next((meta[k] for k in ("marker", "custom", "ai", "prompt", "raw") if meta.get(k)), sid),
+        "title": display_title(meta, sid),
         "last_activity_at": last, "phase": phase, "client": client, "actions": actions,
         "display_client": "CLI" if client == "terminal" else display_client,
         "cwd": cwd, "model": meta.get("model"), "group": groups.get(sid),
@@ -311,7 +311,7 @@ def act(request):
         app = core.EDITOR_SCHEME_APP.get(scheme, "/Applications/Visual Studio Code - Insiders.app")
         if store.get("multi_workspace", store.get("multi_workspace_mode", False)) and cwd:
             env = dict(os.environ, AGENTS_BAR_CLAUDE_ROOT=str(root), CAB_CLICK_RECORDED="1")
-            command = ["/bin/bash", str(COMPAT / "hooks/raise-and-open.sh"), url, cwd, app, path.stem,
+            command = ["/bin/bash", str(PROVIDER_DIR.parents[1] / "bin/raise-and-open.sh"), url, cwd, app, path.stem,
                        str(store.get("editor_focus_settle_sec", 0.1))]
         else:
             command = ["/usr/bin/open", url]
@@ -322,7 +322,7 @@ def act(request):
     elif action in ("remind", "delete"):
         env = helper_environment(store, Path(request["cache_dir"]))
         env.update(AGENTS_BAR_TRANSCRIPT=str(path), AGENTS_BAR_SESSION_TITLE=row["title"])
-        script = COMPAT / "bin/app" / ("remind-session.sh" if action == "remind" else "delete-session.sh")
+        script = PROVIDER_DIR / "actions" / ("remind-session.sh" if action == "remind" else "delete-session.sh")
         command = ["/bin/bash", str(script), path.stem]
         if action == "remind":
             command.append(core._t_for("remind.no_marker", locale(store)))

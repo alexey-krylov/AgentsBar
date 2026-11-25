@@ -1,13 +1,10 @@
 """SwiftBar Tools and Statistics menus."""
-from contextlib import redirect_stdout
-from io import StringIO
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from .compat import legacy_render
 from .i18n import lang, t
 from .services import claude_stores, effective_options, legacy_profile, quiet
-from .compat import core
-from pathlib import Path
+from .runtime import core, render
 
 
 def footer_lines(items, config, now, prefs, source_info, errors):
@@ -23,18 +20,18 @@ def footer_lines(items, config, now, prefs, source_info, errors):
         return depth + label + " | " + attrs
 
     def header(key, icon):
-        return "--" + legacy_render._dim(t(key)) + " | font=Menlo ansi=true sfimage=" + icon
+        return "--" + render._dim(t(key)) + " | font=Menlo ansi=true sfimage=" + icon
 
     options = effective_options(config, prefs)
     status = quiet(config, prefs, now)
-    quiet_line = legacy_render._format_quiet_status(status)
+    quiet_line = render._format_quiet_status(status)
     if prefs.get("quiet") == "1":
         quiet_line = t("agents.quiet_manual")
     lines = [t("menu.tools") + " | sfimage=wrench.adjustable.fill",
              item("menu.ack_all", "ack-all", "checkmark.circle.fill", color="systemBlue"),
              item("menu.forget_all", "hide-all", "eraser.fill", color="systemOrange"), "-----",
              header("menu.notifications", "bell.fill"),
-             "--  " + legacy_render._dim(quiet_line) + " | font=Menlo ansi=true"]
+             "--  " + render._dim(quiet_line) + " | font=Menlo ansi=true"]
     if prefs.get("quiet") == "1" or status["kind"] in ("paused", "paused_and_scheduled_active"):
         lines.append(item("quiet.resume", "pause-resume", "bell.fill", "--  ", color="systemGreen"))
     elif status["kind"] == "bypassed":
@@ -50,7 +47,7 @@ def footer_lines(items, config, now, prefs, source_info, errors):
     working = sum(1 for _, _, row, _ in items if row.get("phase") == "working" and not row.get("unavailable"))
     mode = options["awake"]
     mode_key = ("auto_holding" if working else "auto_idle") if mode == "auto" else mode
-    lines.append("--  " + legacy_render._dim(t("keep_awake.status_" + mode_key, n=working)) + " | font=Menlo ansi=true")
+    lines.append("--  " + render._dim(t("keep_awake.status_" + mode_key, n=working)) + " | font=Menlo ansi=true")
     for value, icon in (("off", "moon.fill"), ("auto", "bolt.badge.automatic"), ("always", "bolt.fill")):
         lines.append(item("keep_awake.mode_" + value, "awake-" + value, icon, "--  ", mode == value))
     lines += ["-----", item("menu.multi_workspace", "multi_workspace-" + ("off" if options["multi_workspace"] else "on"),
@@ -74,11 +71,8 @@ def footer_lines(items, config, now, prefs, source_info, errors):
     if legacy_profile(config):
         native_ids = {store["id"] for store in claude_stores(config)
                       if Path(store["root"]).expanduser() == core.CLAUDE_ROOT}
-        output = StringIO()
-        with redirect_stdout(output):
-            legacy_render._print_usage_lines()
         has_other_quota = any(isinstance(entry, dict) for summaries in source_info.values() for entry in summaries)
-        for line in output.getvalue().splitlines():
+        for line in render.usage_lines(now):
             lines.append("--Claude Code · " + line[2:] if has_other_quota else line)
     quotas = []
     for provider, summaries in source_info.items():
@@ -108,9 +102,9 @@ def footer_lines(items, config, now, prefs, source_info, errors):
             lines.append("--" + clean(provider) + " · " + clean(summary) + " | font=Menlo")
     width = max((len(label) for label, _ in quotas), default=0)
     for label, quota in quotas:
-        until = legacy_render._format_until(quota["resets_at"] - now, lang())
-        bar = legacy_render._usage_row(label, width, quota["used_percent"], until)
+        until = render._format_until(quota["resets_at"] - now, lang())
+        bar = render._usage_row(label, width, quota["used_percent"], until)
         if quota.get("show_remaining") is True:
             bar += " · " + t("menu.quota_remaining", pct=100 - quota["used_percent"])
-        lines.append("--" + legacy_render._dim(bar) + " | font=Menlo ansi=true sfimage=chart.line.uptrend.xyaxis")
+        lines.append("--" + render._dim(bar) + " | font=Menlo ansi=true sfimage=chart.line.uptrend.xyaxis")
     return lines

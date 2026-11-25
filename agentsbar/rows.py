@@ -4,7 +4,7 @@ from datetime import datetime
 import math
 import os
 
-from .compat import core, legacy_render
+from .runtime import core, render
 from .i18n import lang, t
 from .menu import ICONS, TAGS, action_params, clean
 
@@ -44,7 +44,7 @@ def number(value):
 def age(seconds, bookmark=False):
     seconds = max(0, int(seconds))
     if bookmark:
-        return legacy_render._humanize_bookmark_age(seconds, lang())
+        return render._humanize_bookmark_age(seconds, lang())
     return core._humanize_age(seconds, lang())
 
 
@@ -222,7 +222,7 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     title_max = number(config.get("title_max", 60)) or 60
     title = shorten(clean(row.get("title") or key["native_id"]), max(1, int(title_max)))
     if group:
-        title = STALE + legacy_render._shorten_group(group) + " · " + RESET + title
+        title = STALE + render._shorten_group(group) + " · " + RESET + title
     markers.append(title)
     segments = [" ".join(markers)]
     if row.get("is_worktree"):

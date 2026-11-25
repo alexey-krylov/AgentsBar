@@ -32,7 +32,7 @@ EDITOR_APPS = {
     "cursor": "/Applications/Cursor.app",
     "vscode-insiders": "/Applications/Visual Studio Code - Insiders.app",
 }
-RAISE_AND_OPEN = Path(__file__).resolve().parents[2] / "compat/claude/hooks/raise-and-open.sh"
+RAISE_AND_OPEN = Path(__file__).resolve().parents[2] / "bin/raise-and-open.sh"
 
 
 def timestamp(value):

@@ -237,14 +237,14 @@ class ClaudeProviderTests(unittest.TestCase):
                 if len(log.read_text().splitlines()) >= 3:
                     break
                 time.sleep(0.02)
-            strings = json.loads((PROVIDER.parents[1] / "compat/claude/locales/de.json").read_text())
+            strings = json.loads((PROVIDER.parents[1] / "agentsbar/locales/de.json").read_text())
             self.assertEqual(log.read_text().splitlines()[-1], strings["remind.no_marker"])
 
     def test_delete_confirmation_keeps_other_store_and_defaults_to_cancel(self):
         import shutil
-        # Run an isolated copy of the original dialog script. Replace its native
+        # Run an isolated copy of the dialog script. Replace its native
         # binaries only in this temp fixture; a real dialog is never presented.
-        src = PROVIDER.parents[1] / "compat/claude/bin/app/delete-session.sh"
+        src = PROVIDER / "actions/delete-session.sh"
         action = self.directory / "delete-session.sh"
         prompt = self.directory / "prompt"
         args_log = self.directory / "prompt-arguments"

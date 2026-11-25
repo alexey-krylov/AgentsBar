@@ -1,4 +1,4 @@
-"""Adapt the bundled ClaudeAgentsBar helpers to the selected Agents Bar store."""
+"""Read existing Claude preferences and resolve options for one provider store."""
 import hashlib
 import json
 import os
@@ -7,9 +7,9 @@ import shlex
 import sys
 import tempfile
 
-COMPAT = Path(__file__).resolve().parents[2] / "compat/claude"
-sys.path.insert(0, str(COMPAT))
-from claude_agents_bar import core, sidecars
+PROVIDER_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROVIDER_DIR.parents[1]))
+from agentsbar.runtime import core, sidecars
 
 
 NATIVE_EVENTS = {"Stop": "notify-stop.sh", "PermissionRequest": "notify-wait.sh"}
@@ -23,9 +23,24 @@ def as_object(path):
         return {}
 
 
+# Preference keys accepted from the shared profile and exported to notification scripts.
+FLAT_OPTIONS = frozenset((
+    'window_minutes fresh_minutes ack_minutes watchdog_seconds title_max menubar_icon '
+    'menubar_icon_fallback editor_url_scheme language compact context_window_tokens '
+    'context_warning_threshold notify_on_stop notify_threshold_sec notify_phrases notify_on_wait '
+    'notify_wait_auto_grace_sec notify_wait_phrases notify_sound_stop notify_sound_wait notify_voice '
+    'notify_say_gap_sec notify_say_stale_sec notify_summary_marker use_session_titles_for_menubar '
+    'remind_recap_after_min notify_idle_interval_min notify_idle_phrases notify_sound_idle '
+    'notify_blocked_interval_min usage_monitor usage_fetch_interval_min notify_on_usage '
+    'notify_usage_title notify_usage_phrase_threshold notify_usage_phrase_threshold_reset '
+    'notify_usage_phrase_critical notify_sound_usage quiet_hours quiet_hours_silences notify_audio '
+    'keep_awake multi_workspace_mode editor_focus_settle_sec ide_groups_mode hide_archived_sessions '
+    'ide_state_db_paths terminal_app '
+).split())
+
+
 def flat_options(settings):
-    names = as_object(COMPAT / "config.example.json")
-    return {key: value for key, value in settings.items() if key in names and not key.startswith("//")}
+    return {key: value for key, value in settings.items() if key in FLAT_OPTIONS}
 
 
 def inherited_options():

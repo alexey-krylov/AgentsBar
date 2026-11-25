@@ -4,7 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
-from compatibility import COMPAT, NATIVE_EVENTS, as_object, flat_options, helper_environment, inherited_options, notification_events
+from compatibility import PROVIDER_DIR, NATIVE_EVENTS, as_object, flat_options, helper_environment, inherited_options, notification_events
 
 
 def main():
@@ -28,7 +28,7 @@ def main():
             break
     store["root"] = str(root)
     env = helper_environment(store, app / "cache/claude")
-    script = COMPAT / "hooks" / NATIVE_EVENTS[args.event]
+    script = PROVIDER_DIR / "hooks" / NATIVE_EVENTS[args.event]
     os.execve("/bin/bash", ["/bin/bash", str(script)], env)
 
 

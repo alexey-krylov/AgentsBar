@@ -1,6 +1,6 @@
 """Shared locale selection for menu items, dialogs and notifications."""
 
-from .compat import core
+from .runtime import core
 
 
 def lang():

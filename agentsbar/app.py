@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from .compat import configure
+from .settings import configure
 from .i18n import t, lang
 from .collect import collect
 from .menu import TAGS, clean, group, render

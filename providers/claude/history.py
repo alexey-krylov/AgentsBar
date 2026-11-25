@@ -16,6 +16,10 @@ def preview(value):
     return " ".join(text(value).split())[:240]
 
 
+def display_title(meta, fallback):
+    return next((meta[k] for k in ("marker", "custom", "ai", "prompt", "raw") if meta.get(k)), fallback)
+
+
 def consume(meta, event, marker):
     for field in ("cwd", "entrypoint"):
         if not meta.get(field) and text(event.get(field)):

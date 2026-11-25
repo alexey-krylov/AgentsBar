@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from agentsbar import footer, services
-from agentsbar.compat import core
+from agentsbar.runtime import core
 from agentsbar.protocol import key_token
 from agentsbar.state import State
 
