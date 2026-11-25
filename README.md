@@ -33,7 +33,7 @@ AGENTS_BAR_HOME="$(mktemp -d)" ./agents-bar.5s.py
 
 ### Connect the sources
 
-* **Claude Code ✳︎** uses Claude's local transcripts and event sidecars. An existing Claude Agents Bar hook can supply the events. For a fresh install, see the [Claude provider](providers/claude/README.md) for hook setup. Bring over existing bookmarks, tags, acknowledgements and hide cutoffs with `./agents-bar.5s.py import-claude`. This import can be run again. It writes to the Agents Bar database.
+* **Claude Code ✳︎** uses Claude's local transcripts and event sidecars. The context indicator uses the session’s reported window when Claude Code runs its status line. An existing Claude Agents Bar hook can supply the events. For a fresh install, see the [Claude provider](providers/claude/README.md) for hook setup. Bring over existing bookmarks, tags, acknowledgements and hide cutoffs with `./agents-bar.5s.py import-claude`. This import can be run again. It writes to the Agents Bar database.
 * **Codex ⬡** discovers local editor and CLI conversations under `$CODEX_HOME` or `~/.codex`. The rollout supplies the event history and the session index supplies names when available. See the [Codex provider](providers/codex/README.md) for terminal resumption and editor configuration.
 * **Hooch Code Ⓗ** reads session headers from VS Code and VSCodium, including projectless chats and local-model conversations. The badge identifies Hooch even when it uses Pi or OpenCode to reach the model. See the [Hooch provider](providers/hooch/README.md) for custom profile roots and available actions.
 

@@ -11,6 +11,8 @@ import sys
 import time
 from contextlib import closing
 
+from statusline import read_context
+
 import clicks
 from compatibility import COMPAT, core, helper_environment, inherited_options, locale, notification_events, sidecars
 from editor import EDITORS, sidebar
@@ -18,6 +20,7 @@ from history import index_database, pending_child, read_history
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from agentsbar.provider import run
+from agentsbar.protocol import timestamp as parse_timestamp
 
 
 IDENTIFIER = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}\Z")
@@ -180,6 +183,11 @@ def session(store, path, db, now, since, parents, children, groups, archived, li
         "evidence": ("subagent_hook" if active and phase == "working" else
                      "last_observed" if phase == "unknown" else event or "hook"),
     }
+    try:
+        usage_since = parse_timestamp(meta.get("usage_at"))
+    except (OverflowError, OSError, ValueError):
+        usage_since = 0
+    result.update(read_context(Path(store["root"]).expanduser(), sid, meta.get("model"), usage_since))
     if phase == "idle" and event == "Stop":
         result["completed_at"] = timestamp
     return result, True

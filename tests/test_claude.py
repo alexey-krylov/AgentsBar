@@ -173,6 +173,26 @@ class ClaudeProviderTests(unittest.TestCase):
         self.config["notify_summary_marker"] = None
         self.assertNotIn("remind", self.wire()["sessions"][0]["actions"])
 
+    def test_status_line_overrides_store_context_for_its_session_and_model(self):
+        self.transcript(events=[{"type": "assistant", "message": {
+            "model": "claude-sonnet", "usage": {"input_tokens": 12000}}}])
+        self.state(("a", "idle", NOW, "Stop", ""))
+        self.config["context_window_tokens"] = 1000000
+        payload = {"session_id": "a", "model": {"id": "claude-sonnet"}, "context_window": {
+            "context_window_size": 200000, "remaining_percentage": 91,
+            "current_usage": {"input_tokens": 18000, "cache_creation_input_tokens": 0,
+                              "cache_read_input_tokens": 0}}}
+        subprocess.run(["/usr/bin/python3", str(PROVIDER / "statusline.py"), "--root", str(self.store)],
+                       input=json.dumps(payload), text=True, check=True)
+        row, = self.wire()["sessions"]
+        self.assertEqual((row["context_used"], row["context_window_tokens"], row["context_remaining_percent"]),
+                         (18000, 200000, 91))
+        self.transcript(events=[{"type": "assistant", "message": {
+            "model": "claude-opus", "usage": {"input_tokens": 31000}}}])
+        row, = self.wire()["sessions"]
+        self.assertEqual((row["context_used"], row["context_window_tokens"]), (31000, 1000000))
+        self.assertNotIn("context_remaining_percent", row)
+
     def test_opt_in_native_notifications_install_and_release_ownership(self):
         path = self.store / "settings.json"
         original = {"hooks":{"Stop":[{"hooks":[{"type":"command","command":"my-custom-hook"}]}]}}

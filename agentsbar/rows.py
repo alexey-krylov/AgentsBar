@@ -55,9 +55,19 @@ def shorten(text, limit):
 def context(row, config):
     used = number(row.get("context_used"))
     total = number(row.get("context_window_tokens"))
-    if used is None or total is None or total < 1 or used < 0:
+    if total is None or total < 1:
         return "", ""
     threshold = number(row.get("context_warning_threshold", config.get("context_warning_threshold", 80)))
+    remaining = number(row.get("context_remaining_percent"))
+    if remaining is not None and 0 <= remaining <= 100:
+        left = f"{round(remaining)}%"
+        counts = f"{round(total / 1000)}k"
+        if used is not None and used >= 0:
+            counts = f"{round(used / 1000)}k/{counts}"
+        warning = core._format_context_warning(100 - remaining, 100, threshold) if threshold is not None else ""
+        return f"{left} — {counts}", warning
+    if used is None or used < 0:
+        return "", ""
     warning = core._format_context_warning(used, total, threshold) if threshold is not None else ""
     return core._format_context_left(used, total), warning
 

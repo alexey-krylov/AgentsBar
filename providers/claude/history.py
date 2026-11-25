@@ -38,6 +38,7 @@ def consume(meta, event, marker):
             counts = [usage.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
             if all(type(n) is int and n >= 0 for n in counts):
                 meta["context_used"] = sum(counts)
+                meta["usage_at"] = event.get("timestamp")
         if text(message.get("model")):
             meta["model"] = preview(message["model"])
         if marker:

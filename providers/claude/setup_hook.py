@@ -31,17 +31,39 @@ def recorder(command, store, state, legacy=True):
     return path == old and args[1] == state and Path(old).is_file()
 
 
-def install(store, remove=False, notifications=False):
-    if remove and not (store / "settings.json").exists():
+def update_statusline(config, store, remove):
+    """Wrap the existing command in place and unwrap only our own exact registration."""
+    base = ["/usr/bin/python3", str(Path(__file__).resolve().with_name("statusline.py")), "--root", str(store)]
+    if "statusLine" not in config:
+        if remove:
+            return False
+        config["statusLine"] = {"type": "command", "command": shlex.join(base)}
+        return True
+    line = config["statusLine"]
+    if not isinstance(line, dict) or line.get("type") != "command" or not isinstance(line.get("command"), str):
+        # Preserve unknown Claude settings, including an explicitly disabled status line.
         return False
-    store.mkdir(parents=True, exist_ok=True)
-    settings = store / "settings.json"
-    if settings.is_symlink():
-        settings = settings.resolve(strict=True)
+    command = line["command"]
     try:
-        config = json.loads(settings.read_text())
-    except FileNotFoundError:
-        config = {}
+        args = shlex.split(command)
+    except ValueError:
+        args = []
+    if command == shlex.join(base):
+        if remove:
+            del config["statusLine"]
+        return remove
+    if (len(args) == len(base) + 2 and args[:-2] == base and args[-2] == "--forward"
+            and command == shlex.join(args)):
+        if remove:
+            line["command"] = args[-1]
+        return remove
+    if remove:
+        return False
+    line["command"] = shlex.join(base + ["--forward", command])
+    return True
+
+
+def update_hooks(config, store, remove, notifications):
     hooks = config.setdefault("hooks", {})
     command = " ".join(shlex.quote(x) for x in ("/usr/bin/python3", str(Path(__file__).resolve().with_name("hook.py")),
                                                  "--root", str(store)))
@@ -92,6 +114,23 @@ def install(store, remove=False, notifications=False):
             elif not native:
                 groups.append({"hooks": [{"type": "command", "command": shlex.join(notify_args(store, kind)), "async": True}]})
                 changed = True
+    return changed
+
+
+def install(store, remove=False, notifications=False, statusline_only=False):
+    if remove and not (store / "settings.json").exists():
+        return False
+    store.mkdir(parents=True, exist_ok=True)
+    settings = store / "settings.json"
+    if settings.is_symlink():
+        settings = settings.resolve(strict=True)
+    try:
+        config = json.loads(settings.read_text())
+    except FileNotFoundError:
+        config = {}
+    changed = update_statusline(config, store, remove)
+    if not statusline_only:
+        changed = update_hooks(config, store, remove, notifications) or changed
     if not changed:
         return False
     with tempfile.NamedTemporaryFile("w", dir=settings.parent, delete=False) as out:
@@ -115,6 +154,8 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"))
     parser.add_argument("--notifications", action="store_true", help="Register native Stop and permission notifications.")
     parser.add_argument("--remove", action="store_true", help="Remove only this copy's recorder commands.")
+    parser.add_argument("--statusline-only", action="store_true", help="Update just the Claude status line integration.")
     args = parser.parse_args()
-    changed = install(args.root.expanduser().resolve(), remove=args.remove, notifications=args.notifications)
+    changed = install(args.root.expanduser().resolve(), remove=args.remove, notifications=args.notifications,
+                      statusline_only=args.statusline_only)
     print("Claude hook settings updated." if changed else "Claude hook settings already match.")

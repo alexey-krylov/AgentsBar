@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Claude session context indicators use the window and remaining percentage reported by Claude Code’s status line. Sessions without a current reading use the existing store setting.
+
 ## 1.0.0 — 2026-11-24
 
 First release of Agents Bar. A single SwiftBar menu tracks conversations across four coding agents and refreshes every five seconds.

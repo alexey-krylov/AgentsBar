@@ -83,7 +83,7 @@ A repeated Claude import preserves local edits. Each legacy file has its own imp
 
 The host uses the original Claude Agents Bar locale tables, duration and context formatters, menu-bar icon renderer and platform integrations from the MIT-licensed compatibility package. Source-independent marks and actions still use the full provider key in SQLite. The settings reader overlays Agents Bar settings on the existing Claude Agents Bar settings in the default installation. Translation resources are shared by the host, shell helpers and localized dialogs. Third-party provider names and conversation content retain their own language.
 
-Session rows use SF Symbols for actions and metadata, ANSI-colored state and tag glyphs, and provider badges for provenance. The hover tooltip is omitted. The last tool and model are available as submenu rows. Optional snapshot fields include `state_since`, `context_used`, `context_window_tokens`, `last_tool_use`, `git_branch`, `is_worktree`, `project_dir` and `group_order`. A source that advertises `delete` must confirm the operation and explicitly return `deleted: true` before the host clears that key's local marks.
+Session rows use SF Symbols for actions and metadata, ANSI-colored state and tag glyphs, and provider badges for provenance. The hover tooltip is omitted. The last tool and model are available as submenu rows. Optional snapshot fields include `state_since`, `context_used`, `context_window_tokens`, `context_remaining_percent` (the client's reported value), `last_tool_use`, `git_branch`, `is_worktree`, `project_dir` and `group_order`. A source that advertises `delete` must confirm the operation and explicitly return `deleted: true` before the host clears that key's local marks.
 
 ## Verification
 

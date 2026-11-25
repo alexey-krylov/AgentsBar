@@ -85,6 +85,13 @@ class SessionRowTests(unittest.TestCase):
         self.assertIn("⎇", self.lines(cwd="/tmp", collide=True)[0])
         self.assertNotIn("⎇", self.lines(rank=3, phase="idle", cwd="/tmp", collide=True)[0])
 
+    def test_reported_context_percentage_drives_both_labels(self):
+        rows = self.lines(context_window_tokens=200000, context_used=179000, context_remaining_percent=10)
+        self.assertIn("⚠ 90%", rows[0])
+        self.assertTrue(any("10% — 179k/200k" in row for row in rows))
+        rows = self.lines(context_window_tokens=200000, context_remaining_percent=0)
+        self.assertTrue(any("0% — 200k" in row for row in rows))
+
     def test_disabled_reminder_and_provider_model_badge(self):
         rows = self.lines(action_labels={"remind": "Remind"}, actions=["open"],
                           model="test-model", model_badge=False)

@@ -14,6 +14,13 @@ For a standalone install, run the bundled helper from the Agents Bar directory. 
 
 The helper checks each event separately and reuses the corresponding legacy registration when available in the default store. The new hook writes state only. A session enters the live list on its next prompt, tool, permission, or completion event. It never needs the historical transcripts to be replayed.
 
+Setup also registers a status line command to collect the context window for each session. If you already have a custom status line command, it receives the original input and produces the visible output. With no previous command the recorder is silent. Claude Code can change its default footer hints when a custom status line is configured. To enable or remove just the context recorder in an existing install:
+
+```sh
+/usr/bin/python3 providers/claude/setup_hook.py --statusline-only
+/usr/bin/python3 providers/claude/setup_hook.py --statusline-only --remove
+```
+
 To send native notifications immediately on Stop and permission requests, install the optional hooks for the same store.
 
 ```sh
@@ -67,7 +74,7 @@ With no store configured, the provider uses store ID `default` and the directory
 
 ## Limits and actions
 
-Each row provides the repository name and path, current branch, worktree flag, model, active subagent count, state transition time and duration. The context indicator uses the latest assistant input, cache creation and cache read token counts, with `context_window_tokens` and `context_warning_threshold` taken from the provider's settings. A separate submenu row shows the most recent tool and its significant argument.
+Each row provides the repository name and path, current branch, worktree flag, model, active subagent count, state transition time and duration. When Claude Code invokes its status line, Agents Bar records the session's window size, current input usage and remaining percentage under `<store>/agents-bar-context/`. The submenu shows the reported remaining percentage and the row warns at the configured percentage **used**. For sessions without a matching current reading, including clients that do not invoke the status line, the provider uses transcript input and cache counts with the store's `context_window_tokens` setting (default 1,000,000). A separate submenu row shows the most recent tool and its significant argument.
 
 The editor name in the submenu identifies the configured application for opening an editor session. Claude transcripts distinguish their editor integration from the terminal but may omit the editor distribution.
 
