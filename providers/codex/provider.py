@@ -32,6 +32,8 @@ EDITOR_APPS = {
     "cursor": "/Applications/Cursor.app",
     "vscode-insiders": "/Applications/Visual Studio Code - Insiders.app",
 }
+# A rollout only says "vscode" for any editor; the store's scheme names the fork actually in use.
+EDITOR_NAMES = {"vscode": "VS Code", "vscodium": "VSCodium", "cursor": "Cursor", "vscode-insiders": "VS Code Insiders"}
 RAISE_AND_OPEN = Path(__file__).resolve().parents[2] / "bin/raise-and-open.sh"
 
 
@@ -321,6 +323,7 @@ def describe(store, native, path, stat, state, title, archived, now, ttl):
     return dict(key=dict(provider_id="codex", store_id=store["id"], native_id=native),
                 title=title or state.get("first_prompt") or native[:8], last_activity_at=activity,
                 phase=phase, completed_at=complete, client=client, model=state.get("model"),
+                display_client=EDITOR_NAMES.get(store.get("editor_scheme")) if client == "vscode" else None,
                 cwd=cwd, archived=archived, actions=actions, evidence=evidence,
                 state_since=hook["at"] if evidence == "hook" else state.get("state_since"),
                 context_used=state.get("context_used"), context_window_tokens=state.get("context_window_tokens"),

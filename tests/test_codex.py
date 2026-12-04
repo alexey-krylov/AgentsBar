@@ -60,6 +60,10 @@ class CodexTests(unittest.TestCase):
         self.assertEqual(2, len(sessions))
         self.assertEqual({"vscode", "terminal"}, {s["client"] for s in sessions})
         self.assertEqual("New", next(s for s in sessions if s["client"] == "vscode")["title"])
+        self.assertEqual({None}, {s.get("display_client") for s in sessions})
+        self.store["editor_scheme"] = "vscodium"
+        clients = {s["client"]: s.get("display_client") for s in self.sessions()}
+        self.assertEqual({"vscode": "VSCodium", "terminal": None}, clients)
 
     def test_context_and_tool_metadata(self):
         path = self.file()
