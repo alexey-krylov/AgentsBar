@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agents Bar — every coding agent, one glance</title>
+<meta name="description" content="Claude Code, Codex and Kimi Code sessions in one macOS menu-bar list, sorted by which one needs you. A free SwiftBar plugin." />
+<meta property="og:title" content="Agents Bar" />
+<meta property="og:description" content="Claude Code, Codex and Kimi Code sessions in one macOS menu-bar list, sorted by which one needs you." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://alexey-krylov.github.io/AgentsBar/" />
+<meta property="og:image" content="https://alexey-krylov.github.io/AgentsBar/assets/og-card.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='20' cy='50' r='15' fill='%23f2c14e'/><circle cx='50' cy='50' r='15' fill='%2334c759'/><circle cx='80' cy='50' r='15' fill='%230a84ff'/></svg>" />
+<style>
+/* Palette: light by default, dark when the system asks. */
+:root {
+  --accent: #3e5bd6; --accent-ink: #fff; --accent-soft: rgba(62, 91, 214, .09);
+  --bg: #fff; --bg-2: #f5f5f7; --line: #e4e4e9; --line-2: #d2d2d7;
+  --fg: #1d1d1f; --fg-2: #4b4b50; --fg-3: #6e6e73;
+  --hero-bg: #f6f7fc;
+  --working: #f2c14e; --fresh: #34c759; --ack: #0a84ff; --older: #e8e8ed;
+  --shadow: 0 30px 70px rgba(20, 20, 40, .16), 0 2px 8px rgba(20, 20, 40, .06);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #9fb2ff; --accent-ink: #0b1440; --accent-soft: rgba(159, 178, 255, .11);
+    --bg: #000; --bg-2: #141416; --line: #2a2a2e; --line-2: #3a3a3f;
+    --fg: #f5f5f7; --fg-2: #b4b4ba; --fg-3: #8e8e93; --hero-bg: #0d0f17;
+    --shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { font-family: var(--font); background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+a { color: inherit; }
+img { max-width: 100%; }
+code { font-family: var(--mono); font-size: .9em; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.page-width { width: min(1150px, calc(100% - 80px)); margin-inline: auto; }
+h1, h2 { letter-spacing: -.045em; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.6vw, 3.9rem); line-height: 1.03; }
+h3 { font-size: 1.16rem; letter-spacing: -.015em; line-height: 1.25; }
+p { color: var(--fg-2); line-height: 1.52; text-wrap: pretty; }
+.kicker { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+.lead { font-size: clamp(1.06rem, 1.55vw, 1.22rem); max-width: 56ch; margin-top: 18px; }
+.action-text { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.dark-only { display: none; }
+@media (prefers-color-scheme: dark) { .light-only { display: none; } .dark-only { display: inline; } }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: saturate(1.6) blur(16px); border-bottom: 1px solid var(--line); }
+.top nav { height: 56px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; letter-spacing: -.01em; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+.top .links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--fg-2); }
+.top .links a { text-decoration: none; }
+.top .links a:hover { color: var(--fg); }
+.pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 14px; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; }
+.top .links .pill.solid, .pill.solid { background: var(--accent); color: var(--accent-ink); }
+.pill.ghost { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: transparent; }
+.pill.big { padding: 14px 24px; font-size: 16px; }
+@media (max-width: 640px) { .top .links .wide { display: none; } }
+
+/* opening */
+.opening { background: var(--hero-bg); border-bottom: 1px solid var(--line); overflow: hidden; text-align: center; padding: clamp(46px, 6vw, 80px) 0 0; }
+.opening-copy { width: min(900px, calc(100% - 40px)); margin-inline: auto; position: relative; z-index: 1; }
+.opening h1 { font-size: clamp(2.7rem, 6vw, 5.2rem); line-height: 1; font-weight: 700; }
+.opening h1 em { font-style: normal; color: var(--accent); }
+.opening .lead { margin: 22px auto 28px; }
+.get { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.brew { font-family: var(--mono); font-size: 14px; max-width: 100%; }
+.brew span:first-child { overflow-wrap: anywhere; text-align: left; }
+.brew .copied { display: none; }
+.brew.done .copied { display: inline; }
+.brew.done .copy { display: none; }
+.fine { font-size: 13px; color: var(--fg-3); margin-top: 16px; }
+
+/* the stage: a desktop with the menu bar, the open menu and a banner */
+.film-stage { width: min(1080px, calc(100% - 40px)); margin: clamp(34px, 4.5vw, 60px) auto clamp(40px, 5vw, 70px); position: relative; isolation: isolate; }
+.film-stage::before { content: ""; position: absolute; z-index: -1; inset: -12% -16%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(62, 91, 214, .32), transparent 56%), radial-gradient(ellipse at 78% 76%, rgba(52, 199, 89, .22), transparent 46%), radial-gradient(ellipse at 20% 80%, rgba(242, 193, 78, .22), transparent 44%); }
+@media (prefers-color-scheme: dark) { .film-stage::before { opacity: .7; } }
+.desk { position: relative; aspect-ratio: 16 / 8; border-radius: clamp(14px, 2.2vw, 26px); overflow: hidden; box-shadow: var(--shadow); container-type: inline-size; text-align: left;
+  background: radial-gradient(circle at 18% 22%, #5a6fd8 0, transparent 42%), radial-gradient(circle at 84% 80%, #2c8f7a 0, transparent 46%), radial-gradient(circle at 60% 10%, #a65bc9 0, transparent 40%), linear-gradient(135deg, #222a55, #121626); }
+.menubar { position: absolute; inset: 0 0 auto 0; height: 4.4cqw; min-height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 2cqw; background: rgba(20, 22, 34, .45); backdrop-filter: blur(20px); color: #f5f5f7; font-size: max(11px, 1.45cqw); }
+.menubar .left, .menubar .right { display: flex; align-items: center; gap: 1.8cqw; }
+.menubar b { font-weight: 650; }
+.menubar .glyph { width: 1.6cqw; min-width: 10px; height: 1.1cqw; min-height: 7px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .85; }
+.counters { display: inline-flex; gap: .9cqw; padding: .35cqw 1cqw; border-radius: 99px; background: rgba(255, 255, 255, .16); font-family: var(--mono); font-weight: 600; }
+.counters span { display: inline-flex; align-items: center; gap: .35cqw; }
+.counters i, .menu .dot { width: max(7px, .95cqw); height: max(7px, .95cqw); border-radius: 50%; display: inline-block; flex: none; }
+.counters .bump { animation: bump .45s ease-out; }
+@keyframes bump { 40% { transform: scale(1.35); } }
+.menu { position: absolute; top: 5.2cqw; right: 12cqw; width: 58cqw; border-radius: 1.3cqw; padding: .7cqw 0; background: rgba(42, 43, 52, .82); backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .1); color: #ececf1; font-family: var(--mono); font-size: max(10px, 1.42cqw); }
+.menu ul { list-style: none; padding: 0; position: relative; }
+.menu li { display: flex; align-items: center; gap: .8cqw; padding: .62cqw 1.6cqw; white-space: nowrap; border-radius: .6cqw; margin: 0 .6cqw; transition: background .3s; }
+.menu li.sep { height: 1px; padding: 0; margin: .5cqw 1.6cqw; background: rgba(255, 255, 255, .12); }
+.menu li.flash { background: rgba(10, 132, 255, .32); }
+.menu .logo { width: max(10px, 1.45cqw); height: max(10px, 1.45cqw); flex: none; }
+.menu .title { overflow: hidden; text-overflow: ellipsis; }
+.menu .meta { display: inline-flex; gap: .7cqw; align-items: center; }
+.menu .chev { margin-left: auto; color: #b9b9c2; font-family: var(--font); }
+.menu .foot { font-family: var(--font); }
+.y { color: #f2c14e; } .g { color: #61d27f; } .c { color: #5ad0e6; } .r { color: #ff6b61; } .d { color: #8e8e98; }
+.banner { position: absolute; top: 5.6cqw; right: 1.6cqw; width: 30cqw; display: flex; gap: 1cqw; padding: 1.1cqw 1.2cqw; border-radius: 1.6cqw; background: rgba(240, 240, 245, .8); backdrop-filter: blur(24px); color: #1d1d1f; box-shadow: 0 1.5cqw 4cqw rgba(0, 0, 0, .3); font-size: max(10px, 1.25cqw); line-height: 1.35; transform: translateX(120%); opacity: 0; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .6s; z-index: 3; }
+.banner.show { transform: none; opacity: 1; }
+.banner img { width: 3.4cqw; min-width: 22px; height: 3.4cqw; min-height: 22px; border-radius: .8cqw; flex: none; background: #1d1d1f; padding: .4cqw; }
+.banner b { display: block; font-weight: 650; }
+.banner span { display: block; color: #4b4b50; }
+.toggle { position: absolute; z-index: 4; left: 1.4cqw; bottom: 1.4cqw; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(122, 122, 133, .45); color: #fff; cursor: pointer; backdrop-filter: blur(8px); }
+.toggle[hidden] { display: none; }
+.toggle svg { width: 14px; height: 14px; fill: currentColor; }
+.toggle .play, .stopped .toggle .pause { display: none; }
+.stopped .toggle .play { display: block; }
+@media (max-width: 700px) {
+  .menubar .left span { display: none; }
+  .menu { right: 3cqw; left: 3cqw; width: auto; top: 7cqw; font-size: 9.5px; }
+  .menu .meta, .menu .title + .d { display: none; }
+  .banner { display: none; }
+  .desk { aspect-ratio: 4 / 3; }
+}
+
+/* reveal on scroll */
+.js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1); }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .opening-copy { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .film-stage { animation: rise .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(34px); } }
+}
+@media (prefers-reduced-motion: reduce) { .js .reveal, .js .reveal .notes li { opacity: 1; transform: none; transition: none; } }
+
+section { padding: clamp(64px, 8vw, 116px) 0; }
+
+/* the menu, part by part */
+.bar-story { display: grid; gap: 40px; }
+.bar-copy { display: grid; grid-template-columns: 1.15fr .85fr; gap: 7%; align-items: end; }
+.bar-copy .kicker { grid-column: 1 / -1; margin-bottom: -26px; }
+.bar-story figure { background: linear-gradient(145deg, var(--bg-2), var(--accent-soft)); padding: clamp(26px, 4vw, 52px) clamp(18px, 4vw, 56px); border-radius: 28px; }
+.bar-copy p { font-size: 1.12rem; max-width: 46ch; }
+.anatomy { --pw: clamp(280px, 44vw, 520px); --line: clamp(18px, 2.4vw, 30px); display: grid; grid-template-columns: var(--pw) minmax(0, 1fr); justify-content: center; }
+.panel { position: relative; border-radius: 12px; filter: drop-shadow(0 12px 22px rgba(20, 20, 40, .25)); }
+.panel img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.part { position: absolute; left: 1.5%; right: 1.5%; border-radius: 8px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.notes { position: relative; list-style: none; padding: 0; }
+.notes li { position: absolute; left: 0; right: 0; top: var(--y); translate: 0 -50%; padding: 4px 0 4px calc(var(--line) + 14px); display: grid; gap: 2px; cursor: default; border-radius: 10px; }
+.notes li::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--line); height: 1px; background: var(--fg-3); opacity: .55; transition: opacity .2s, background .2s; }
+.notes li::after { content: ""; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg-2); }
+.notes b { font-size: .98rem; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }
+.notes span { font-size: .86rem; line-height: 1.38; color: var(--fg-2); }
+.notes li:is(:hover, :focus-visible)::before { opacity: 1; background: var(--accent); }
+.anatomy:has(.notes li:nth-child(1):is(:hover, :focus-visible)) .part:nth-of-type(1),
+.anatomy:has(.notes li:nth-child(2):is(:hover, :focus-visible)) .part:nth-of-type(2),
+.anatomy:has(.notes li:nth-child(3):is(:hover, :focus-visible)) .part:nth-of-type(3),
+.anatomy:has(.notes li:nth-child(4):is(:hover, :focus-visible)) .part:nth-of-type(4),
+.anatomy:has(.notes li:nth-child(5):is(:hover, :focus-visible)) .part:nth-of-type(5) { opacity: 1; }
+.js .reveal .notes li { opacity: 0; transition: opacity .5s calc(.35s + var(--n) * .12s); }
+.js .reveal.in .notes li { opacity: 1; }
+@media (max-width: 900px) { .bar-copy { grid-template-columns: 1fr; gap: 18px; } .bar-copy .kicker { margin-bottom: 0; } }
+@media (max-width: 700px) {
+  .anatomy { --pw: min(100%, 360px); grid-template-columns: 1fr; justify-items: center; gap: 26px; }
+  .panel { width: var(--pw); }
+  .notes { display: grid; gap: 16px; width: 100%; max-width: 420px; }
+  .notes li { position: relative; top: auto; translate: none; padding: 0 0 0 22px; }
+  .notes li::before { display: none; }
+  .notes li::after { left: 0; top: .62em; box-shadow: none; }
+}
+
+/* sources */
+.sources { background: var(--bg-2); border-block: 1px solid var(--line); }
+.sources-head { display: grid; grid-template-columns: 1.2fr .8fr; gap: 7%; align-items: end; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 26px; }
+.card img { width: 40px; height: 40px; margin-bottom: 18px; border-radius: 9px; }
+.card p { margin-top: 8px; font-size: .97rem; }
+.more { margin-top: 22px; font-size: .97rem; }
+@media (max-width: 900px) { .cards, .sources-head { grid-template-columns: 1fr; } .sources-head { gap: 16px; } }
+
+/* signals */
+.signals-head { max-width: 760px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 40px; margin-top: 48px; }
+.grid .ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-weight: 700; margin-bottom: 14px; font-size: 18px; }
+.grid p { margin-top: 6px; font-size: .97rem; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+/* voice */
+.voice { background: var(--accent-soft); }
+.voice .page-width { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; align-items: center; }
+.voice p { margin-top: 18px; font-size: 1.1rem; max-width: 46ch; }
+.speak { margin-top: 24px; }
+.toast { background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--line); border-radius: 22px; padding: 20px; display: flex; gap: 16px; box-shadow: var(--shadow); max-width: 440px; justify-self: center; width: 100%; }
+.toast img { width: 46px; height: 46px; border-radius: 11px; flex: none; background: #1d1d1f; padding: 6px; }
+.toast b { display: block; font-size: 1.02rem; }
+.toast .sub { color: var(--fg-3); font-size: .9rem; }
+.toast .det { color: var(--fg); font-size: .95rem; margin-top: 3px; }
+.wave { display: flex; gap: 3px; align-items: center; height: 22px; margin-top: 12px; }
+.wave i { width: 3px; height: 30%; background: var(--accent); border-radius: 2px; opacity: .45; }
+.talking .wave i { animation: wave .9s ease-in-out infinite; opacity: 1; }
+.wave i:nth-child(2n) { animation-delay: .15s; } .wave i:nth-child(3n) { animation-delay: .3s; } .wave i:nth-child(5n) { animation-delay: .45s; }
+@keyframes wave { 50% { height: 100%; } }
+.pop { animation: popin .4s ease-out; }
+@keyframes popin { from { transform: scale(.96); opacity: .4; } }
+@media (max-width: 900px) { .voice .page-width { grid-template-columns: 1fr; gap: 34px; } }
+
+/* how it works */
+.flow { display: flex; align-items: center; gap: 12px; margin: 40px 0 8px; max-width: 760px; color: var(--accent); }
+.node { flex: none; border: 1.5px solid currentColor; border-radius: 14px; padding: 10px 14px; font-weight: 650; font-size: .92rem; color: var(--fg); background: var(--bg); display: flex; gap: 8px; align-items: center; }
+.node img { width: 18px; height: 18px; }
+.link { flex: 1; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 28%, transparent); position: relative; overflow: hidden; min-width: 30px; }
+.link i { position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: 2px; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .link i { animation: flow 2.2s ease-in-out infinite alternate; }
+  .link + .node + .link i { animation-delay: .6s; }
+  @keyframes flow { from { left: 0; } to { left: 66%; } }
+}
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 40px; }
+.how p { margin-top: 8px; font-size: .97rem; }
+@media (max-width: 900px) { .how { grid-template-columns: 1fr; gap: 24px; } .flow { flex-wrap: wrap; } }
+
+/* install */
+.install { background: var(--bg-2); border-block: 1px solid var(--line); }
+.install-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 9%; align-items: start; }
+.steps { list-style: none; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-left: 46px; }
+.steps li + li { margin-top: 26px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-2); color: var(--accent); font-weight: 600; font-size: .92rem; }
+.steps p { margin-top: 6px; font-size: .97rem; }
+.cmd { position: relative; margin-top: 10px; }
+.cmd pre { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 70px 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; color: var(--fg); }
+.cmd button { position: absolute; top: 7px; right: 7px; border: 1px solid var(--line); background: var(--bg-2); color: var(--fg-2); border-radius: 8px; font-size: 12px; padding: 4px 8px; cursor: pointer; font-family: inherit; }
+.alt { margin-top: 30px; font-size: .95rem; }
+@media (max-width: 900px) { .install-grid { grid-template-columns: 1fr; gap: 34px; } }
+
+/* faq */
+.questions { display: grid; grid-template-columns: 1fr 1.1fr; gap: 9%; align-items: start; }
+.questions details { border-bottom: 1px solid var(--line); }
+.questions details:first-child { border-top: 1px solid var(--line); }
+.questions summary { cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; font-size: 1.06rem; font-weight: 630; padding: 16px 0; list-style: none; }
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: "+"; font-size: 1.25rem; color: var(--accent); }
+.questions details[open] summary::after { content: "−"; }
+.questions details p { padding: 0 0 18px; }
+@media (max-width: 900px) { .questions { grid-template-columns: 1fr; gap: 26px; } }
+
+/* closing */
+.closing { background: var(--hero-bg); border-top: 1px solid var(--line); text-align: center; padding: clamp(70px, 9vw, 120px) 0; }
+.closing .dots { margin-bottom: 24px; gap: 6px; }
+.closing .dots i { width: 18px; height: 18px; }
+.closing h2 { font-size: clamp(2.3rem, 5vw, 4.3rem); }
+.closing p { font-size: 1.15rem; margin: 18px auto 28px; max-width: 44ch; }
+footer { padding: 28px 0 40px; font-size: 14px; color: var(--fg-3); }
+footer .page-width { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+footer a { text-decoration: none; margin-left: 18px; }
+footer a:hover { color: var(--fg); }
+@media (max-width: 700px) { .page-width { width: calc(100% - 40px); } }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js")</script>
+
+<header class="top">
+  <nav class="page-width">
+    <a class="brand" href="#top"><span class="dots" aria-hidden="true"><i style="background:var(--working)"></i><i style="background:var(--fresh)"></i><i style="background:var(--ack)"></i></span>Agents Bar</a>
+    <div class="links">
+      <a class="wide" href="#menu">The menu</a>
+      <a class="wide" href="#sources">Sources</a>
+      <a class="wide" href="#faq">FAQ</a>
+      <a class="pill solid" href="#install">Install</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="opening">
+    <div class="opening-copy">
+      <h1>Every coding agent. <em>One glance.</em></h1>
+      <p class="lead">Claude Code, Codex and Kimi Code sessions in one menu-bar list, sorted by which one needs you. See what's working, what's waiting for approval and what finished while you weren't looking — then click straight into it.</p>
+      <div class="get">
+        <button class="pill solid big brew" id="brew" type="button"><span>brew install alexey-krylov/agents-bar/agents-bar</span><span class="copy" aria-hidden="true">⧉</span><span class="copied">✓ copied</span></button>
+        <a class="pill ghost big" href="https://github.com/alexey-krylov/AgentsBar">View on GitHub</a>
+      </div>
+      <p class="fine">Free and open source · macOS with SwiftBar · Python standard library, no dependencies</p>
+    </div>
+
+    <div class="film-stage">
+      <div class="desk" id="desk" role="img" aria-label="A Mac menu bar with the Agents Bar counters and its menu open; sessions change state and a completion banner slides in.">
+        <div class="menubar">
+          <div class="left"><b>Code</b><span>File</span><span>Edit</span><span>View</span></div>
+          <div class="right"><span class="glyph"></span><span class="counters" id="counters"></span><span class="glyph"></span><span>Thu 10:24</span></div>
+        </div>
+        <div class="menu"><ul id="rows"></ul></div>
+        <div class="banner" id="banner"><img id="bannerLogo" src="assets/logos/claude.png" alt="" /><div><b id="bannerTitle"></b><span id="bannerSub"></span><span id="bannerText"></span></div></div>
+        <button class="toggle" id="toggle" type="button" aria-label="Pause the animation"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="play" d="M5 3l8 5-8 5z"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu">
+    <div class="page-width bar-story">
+      <div class="bar-copy reveal">
+        <p class="kicker">The menu</p>
+        <h2>Which agent needs you, before you ask.</h2>
+        <div><p>Three counters in the menu bar answer “does anything need me?” without opening anything. Open the menu for the full list, most urgent first; every session is one click from the editor tab or terminal that owns it.</p>
+        <a class="action-text" href="https://github.com/alexey-krylov/AgentsBar#using-the-menu">How the menu works</a></div>
+      </div>
+      <figure class="reveal">
+        <div class="anatomy">
+          <div class="panel">
+            <img src="assets/shot-menu.png" width="415" height="320" alt="The Agents Bar menu: counters in the menu bar, then sessions from Claude Code, Codex and Kimi Code grouped by state, then Refresh, Tools and Stats." />
+            <i class="part" style="top:0;height:10%"></i>
+            <i class="part" style="top:11%;height:16%"></i>
+            <i class="part" style="top:29%;height:16%"></i>
+            <i class="part" style="top:47.5%;height:8.5%"></i>
+            <i class="part" style="top:58.5%;height:16%"></i>
+          </div>
+          <ul class="notes">
+            <li tabindex="0" style="--y:5%;--n:0"><b>Counters at a glance.</b><span>Working, fresh, acknowledged.</span></li>
+            <li tabindex="0" style="--y:19%;--n:1"><b>Working, or waiting on you.</b><span>❓ a permission prompt · 🤖×2 subagents out</span></li>
+            <li tabindex="0" style="--y:37%;--n:2"><b>Finished while you looked away.</b><span>Green until you open it.</span></li>
+            <li tabindex="0" style="--y:52%;--n:3"><b>Seen, still in follow-up.</b><span>⚠ 88% — context nearly full.</span></li>
+            <li tabindex="0" style="--y:66.5%;--n:4"><b>Older, never lost.</b><span>Tags and worktree marks stay.</span></li>
+          </ul>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sources" id="sources">
+    <div class="page-width">
+      <div class="sources-head reveal">
+        <div><p class="kicker">Sources</p><h2>Your agents, wherever they run.</h2></div>
+        <p>Each source reads its agent's own files on disk — transcripts, rollouts, session metadata. Nothing is proxied and no API call is made to learn a session's state. When the menu holds more than one source, each row carries its logo.</p>
+      </div>
+      <div class="cards">
+        <div class="card reveal"><img src="assets/logos/claude.png" alt="" /><h3>Claude Code</h3><p>Transcripts and hook events: approval requests, subagents, and the context window from Claude Code's status line. Terminal sessions raise the tab that owns them.</p></div>
+        <div class="card reveal"><img class="light-only" src="assets/logos/codex-dark.png" alt="" /><img class="dark-only" src="assets/logos/codex.png" alt="" /><h3>Codex</h3><p>Editor and CLI conversations from local rollouts, with tool calls, context and quota windows. Opens the editor thread or resumes the conversation in a terminal.</p></div>
+        <div class="card reveal"><img src="assets/logos/kimi.png" alt="" /><h3>Kimi Code</h3><p>Sessions from the Moonshot editor extension, token counts for the Today view, and plan limits through the installed Kimi CLI.</p></div>
+      </div>
+      <p class="more reveal">Using something else? A provider is an executable with a manifest that answers a small JSON protocol. <a class="action-text" style="min-height:0" href="https://github.com/alexey-krylov/AgentsBar/blob/main/ARCHITECTURE.md">Write your own</a></p>
+    </div>
+  </section>
+
+  <section id="signals">
+    <div class="page-width">
+      <div class="signals-head reveal"><p class="kicker">Signals</p><h2>Small marks that save a window switch.</h2></div>
+      <div class="grid">
+        <div class="reveal"><div class="ico">❯</div><h3>Terminal sessions</h3><p>A session started in a shell is marked ❯. Its row raises the terminal that owns it, or resumes the conversation.</p></div>
+        <div class="reveal"><div class="ico">🤖</div><h3>Subagents</h3><p>A parent row shows 🤖×N and stays yellow until the last subagent returns.</p></div>
+        <div class="reveal"><div class="ico">⚠</div><h3>Context warnings</h3><p>Past the threshold the row shows how full the context is, before compaction surprises you.</p></div>
+        <div class="reveal"><div class="ico">ⓦ</div><h3>Worktrees and collisions</h3><p>Linked worktrees are marked ⓦ; two active sessions in one checkout get ⎇.</p></div>
+        <div class="reveal"><div class="ico">🔖</div><h3>Bookmarks and tags</h3><p>Pin a session or give it a colour tag. Marks keep their source identity and outlive the activity window.</p></div>
+        <div class="reveal"><div class="ico">◔</div><h3>Quotas and today</h3><p>Claude, Codex and Kimi quota windows as bars, and today's activity per source.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="voice" id="voice">
+    <div class="page-width">
+      <div class="reveal">
+        <p class="kicker">Notifications</p>
+        <h2>Hear which one is done.</h2>
+        <p>A finished turn speaks a phrase you choose, then the summary from the agent's closing line. A permission prompt names the session that is waiting, and keeps reminding you until you answer. Quiet hours keep the evenings silent; a click on the banner lands in the session.</p>
+        <button class="pill ghost big speak" id="speak" type="button">▶ Play an example</button>
+      </div>
+      <div class="toast reveal" id="toast">
+        <img id="toastLogo" src="assets/logos/claude.png" alt="" />
+        <div>
+          <b id="toastTitle">🟢 It is done, my liege</b>
+          <div class="sub" id="toastSub">payments-api — webhooks-v2</div>
+          <div class="det" id="toastText">Billing webhooks — migrated the handlers, tests green</div>
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="page-width">
+      <div class="reveal"><p class="kicker">How it works</p><h2>Plain files in, one menu out.</h2></div>
+      <div class="flow reveal" role="img" aria-label="Providers feed the plugin, which prints the menu for SwiftBar">
+        <span class="node"><img src="assets/logos/claude.png" alt="" /><img class="light-only" src="assets/logos/codex-dark.png" alt="" /><img class="dark-only" src="assets/logos/codex.png" alt="" /><img src="assets/logos/kimi.png" alt="" />Providers</span>
+        <span class="link"><i></i></span>
+        <span class="node">agents-bar</span>
+        <span class="link"><i></i></span>
+        <span class="node">SwiftBar menu</span>
+      </div>
+      <div class="how">
+        <div class="reveal"><h3>A fresh look every five seconds</h3><p>SwiftBar runs the plugin on a timer. Each run asks the providers for their sessions, joins them with your marks in a small SQLite database and prints the menu. No daemon, no background service.</p></div>
+        <div class="reveal"><h3>Sources fail on their own</h3><p>Providers answer within a shared deadline. A slow or broken one shows up under Tools; the rest of the menu still renders.</p></div>
+        <div class="reveal"><h3>Nothing to install around it</h3><p>Python standard library only. Logos are drawn once with AppKit and cached; bookmarks and preferences stay in your Library folder.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="page-width install-grid">
+      <div class="reveal">
+        <p class="kicker">Install</p>
+        <h2>Two minutes, then it's just there.</h2>
+        <p class="lead">Needs macOS, SwiftBar with a plugins folder, and <code>/usr/bin/python3</code> 3.9 or newer.</p>
+      </div>
+      <ol class="steps reveal">
+        <li><h3>Install SwiftBar and open it</h3><p>Pick a folder for its plugins when it asks.</p><div class="cmd"><pre>brew install --cask swiftbar</pre><button type="button">Copy</button></div></li>
+        <li><h3>Install Agents Bar</h3><div class="cmd"><pre>brew install alexey-krylov/agents-bar/agents-bar</pre><button type="button">Copy</button></div></li>
+        <li><h3>Connect it</h3><p><code>setup</code> links the plugin into SwiftBar and registers the Claude Code hooks; <code>doctor</code> checks the link, the hooks and every source.</p><div class="cmd"><pre>agents-bar setup && agents-bar doctor</pre><button type="button">Copy</button></div></li>
+      </ol>
+    </div>
+    <p class="page-width alt reveal">Prefer a checkout? Clone the repository and run <code>bin/agents-bar setup</code>; keep it outside the SwiftBar plugins folder. <code>agents-bar teardown</code> removes the link and the hooks and leaves your bookmarks alone.</p>
+  </section>
+
+  <section id="faq">
+    <div class="page-width questions">
+      <h2 class="reveal">Questions</h2>
+      <div class="reveal">
+        <details><summary>Does it send anything anywhere?</summary><p>No. Session state comes from files on your Mac. The one optional lookup reads Kimi plan limits through the installed Kimi CLI's local API, at most every five minutes, and can be switched off.</p></details>
+        <details><summary>Which editors does it open?</summary><p>VS Code, VSCodium, Cursor and VS Code Insiders, following each source's own links. Terminal sessions raise the terminal that owns them, or resume the conversation.</p></details>
+        <details><summary>I used Claude Agents Bar. What happens to my setup?</summary><p>Its hooks keep working. <code>agents-bar.5s.py import-claude</code> brings over bookmarks, tags, acknowledgements and hidden sessions, and can be run again.</p></details>
+        <details><summary>Which languages does the menu speak?</summary><p>English, Russian, German, French, Italian, Vietnamese, and Simplified and Traditional Chinese. Spoken phrases are yours to set in the configuration file.</p></details>
+        <details><summary>My agent isn't listed.</summary><p>Providers are separate executables with a manifest and a versioned JSON protocol. Add a directory to <code>extra_providers</code> and the menu picks it up. ARCHITECTURE.md walks through one.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="page-width reveal">
+      <span class="dots" aria-hidden="true"><i style="background:var(--working)"></i><i style="background:var(--fresh)"></i><i style="background:var(--ack)"></i></span>
+      <h2>Stop ⌘-tabbing to check on agents.</h2>
+      <p>One line in the terminal, and the menu bar tells you which one needs you.</p>
+      <div class="get"><a class="pill solid big" href="#install">Install Agents Bar</a><a class="action-text" href="https://github.com/alexey-krylov/AgentsBar">Read the source</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="page-width"><span>Agents Bar · MIT licensed</span><span><a href="https://github.com/alexey-krylov/AgentsBar/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/alexey-krylov/AgentsBar/issues/new">Suggest an improvement</a></span></div>
+</footer>
+
+<script>
+  // Copy buttons.
+  const copy = async (text, done) => {
+    try { await navigator.clipboard.writeText(text); done(true); setTimeout(() => done(false), 1600); } catch { /* clipboard blocked */ }
+  };
+  const brew = document.getElementById("brew");
+  brew.addEventListener("click", () => copy("brew install alexey-krylov/agents-bar/agents-bar", on => brew.classList.toggle("done", on)));
+  for (const button of document.querySelectorAll(".cmd button")) {
+    button.addEventListener("click", () => copy(button.previousElementSibling.textContent, on => (button.textContent = on ? "Copied" : "Copy")));
+  }
+
+  // Sections ease in as they scroll into view; without script they are simply visible.
+  const reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
+    }, { rootMargin: "0px 0px -8% 0px" });
+    reveals.forEach(el => seen.observe(el));
+  } else reveals.forEach(el => el.classList.add("in"));
+
+  // ── the stage: a scripted stretch of a working day in the menu ──
+  const COLOR = { working: "var(--working)", fresh: "var(--fresh)", ack: "var(--ack)", older: "var(--older)" };
+  const TIME = { working: "y", fresh: "c", ack: "g", older: "d" };
+  const ORDER = { working: 0, fresh: 1, ack: 2, older: 3 };
+  const logo = p => `assets/logos/${p}.png`;
+  const start = () => [
+    { id: 1, p: "claude", title: "Migrate billing webhooks to v2", state: "working", time: "1m", subs: 0, ctx: 0 },
+    { id: 2, p: "codex", title: "Fix flaky checkout test", state: "working", time: "40s", wait: true, term: true },
+    { id: 3, p: "claude", title: "Summarise the incident timeline", state: "fresh", time: "7m" },
+    { id: 4, p: "kimi", title: "Draft release notes for 2.3", state: "fresh", time: "40m" },
+    { id: 5, p: "claude", title: "Review PR #412: rate limiter", state: "ack", time: "3m", ctx: 88 },
+    { id: 6, p: "codex", title: "Add OpenAPI schema for refunds", state: "older", time: "1h 6m", wt: true },
+  ];
+  let rows = start();
+  const list = document.getElementById("rows");
+  const counters = document.getElementById("counters");
+  let lastCounts = {};
+
+  function render(flash) {
+    const before = new Map([...list.querySelectorAll("li[data-id]")].map(li => [li.dataset.id, li.getBoundingClientRect().top]));
+    const sorted = [...rows].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
+    let html = "", prev = null;
+    for (const r of sorted) {
+      if (prev && prev !== r.state) html += '<li class="sep"></li>';
+      prev = r.state;
+      const meta = [
+        r.wt ? '<span class="g">ⓦ</span>' : "",
+        r.subs ? `<span>🤖×${r.subs}</span>` : "",
+        r.wait ? "<span>❓</span>" : "",
+        r.ctx >= 80 ? `<span class="${r.ctx >= 90 ? "r" : "y"}">⚠ ${r.ctx}%</span>` : "",
+        `<span class="${r.wait ? "r" : TIME[r.state]}">${r.wait ? "waiting " + r.time : r.time}</span>`,
+      ].filter(Boolean).join('<span class="d">·</span>');
+      html += `<li data-id="${r.id}" class="${r.id === flash ? "flash" : ""}"><span class="dot" style="background:${COLOR[r.state]}"></span><img class="logo" src="${logo(r.p)}" alt="">${r.term ? '<span class="d">❯</span>' : ""}<span class="title">${r.title}</span><span class="d">·</span><span class="meta">${meta}</span><span class="chev">›</span></li>`;
+    }
+    html += '<li class="sep"></li><li class="foot">Refresh</li><li class="foot">Tools<span class="chev">›</span></li><li class="foot">Stats<span class="chev">›</span></li>';
+    list.innerHTML = html;
+    // Rows glide to their new place instead of jumping.
+    for (const li of list.querySelectorAll("li[data-id]")) {
+      const old = before.get(li.dataset.id);
+      if (old === undefined) continue;
+      const dy = old - li.getBoundingClientRect().top;
+      if (dy && li.animate) li.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    if (flash) setTimeout(() => list.querySelector(`li[data-id="${flash}"]`)?.classList.remove("flash"), 900);
+    const n = s => rows.filter(r => r.state === s).length;
+    counters.innerHTML = ["working", "fresh", "ack"].map(s => `<span class="${lastCounts[s] !== undefined && lastCounts[s] !== n(s) ? "bump" : ""}"><i style="background:${COLOR[s]}"></i>${n(s)}</span>`).join("");
+    lastCounts = { working: n("working"), fresh: n("fresh"), ack: n("ack") };
+  }
+
+  const banner = document.getElementById("banner");
+  function notify(p, title, sub, text) {
+    document.getElementById("bannerLogo").src = logo(p);
+    document.getElementById("bannerTitle").textContent = title;
+    document.getElementById("bannerSub").textContent = sub;
+    document.getElementById("bannerText").textContent = text;
+    banner.classList.add("show");
+    setTimeout(() => banner.classList.remove("show"), 2600);
+  }
+  const at = id => rows.find(r => r.id === id);
+  const steps = [
+    () => { at(1).subs = 2; return 1; },
+    () => { at(1).ctx = 84; return 1; },
+    () => { Object.assign(at(2), { wait: false, time: "12s" }); return 2; },
+    () => { Object.assign(at(1), { subs: 0, ctx: 0, state: "fresh", time: "now" }); notify("claude", "🟢 It is done, my liege", "payments-api — webhooks-v2", "Migrated the handlers, tests green"); return 1; },
+    () => { Object.assign(at(3), { state: "ack", time: "8m" }); return 3; },
+    () => { Object.assign(at(2), { state: "fresh", time: "now" }); notify("codex", "🟢 Done", "Codex · storefront — main", "The flaky test now waits for the cart"); return 2; },
+    () => { Object.assign(at(5), { state: "older", time: "1h 2m", ctx: 0 }); return 5; },
+    () => { Object.assign(at(4), { state: "working", time: "2s" }); return 4; },
+    () => { rows = start(); return 0; },
+  ];
+  const desk = document.getElementById("desk");
+  const toggle = document.getElementById("toggle");
+  let step = 0, stopped = false, visible = true;
+  render(0);
+  if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: .3 }).observe(desk);
+    setInterval(() => { if (stopped || !visible) return; const f = steps[step](); render(f); step = (step + 1) % steps.length; }, 2100);
+  } else toggle.hidden = true;
+  toggle.addEventListener("click", () => {
+    stopped = !stopped;
+    desk.classList.toggle("stopped", stopped);
+    toggle.setAttribute("aria-label", stopped ? "Play the animation" : "Pause the animation");
+  });
+
+  // ── notification example (the Web Speech API stands in for macOS `say`) ──
+  const EXAMPLES = [
+    { p: "claude", title: "🟢 It is done, my liege", sub: "payments-api — webhooks-v2", text: "Billing webhooks — migrated the handlers, tests green", say: ["It is done, my liege.", "Migrated the handlers, tests green."] },
+    { p: "codex", title: "❓ I need an adult", sub: "Codex · storefront — main", text: "Flaky checkout test — wants to run the end-to-end suite", say: ["I need an adult.", "Flaky checkout test.", "Wants to run the end-to-end suite."] },
+    { p: "kimi", title: "⚠️ Still unread", sub: "Kimi Code · payments-api — main", text: "Release notes — finished 30 minutes ago", say: ["Still unread.", "Release notes.", "Finished 30 minutes ago."] },
+  ];
+  const toast = document.getElementById("toast");
+  const synth = window.speechSynthesis;
+  let ex = 0;
+  document.getElementById("speak").addEventListener("click", e => {
+    const item = EXAMPLES[ex++ % EXAMPLES.length];
+    document.getElementById("toastLogo").src = logo(item.p);
+    document.getElementById("toastTitle").textContent = item.title;
+    document.getElementById("toastSub").textContent = item.sub;
+    document.getElementById("toastText").textContent = item.text;
+    toast.classList.remove("pop"); void toast.offsetWidth; toast.classList.add("pop");
+    e.currentTarget.textContent = "▶ Play another";
+    if (!synth) return;
+    synth.cancel();
+    toast.classList.add("talking");
+    item.say.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part);
+      if (i === item.say.length - 1) u.onend = () => toast.classList.remove("talking");
+      synth.speak(u);
+    });
+  });
+</script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 A SwiftBar plugin for following Claude Code, Codex, Hooch Code and Kimi Code conversations from the macOS menu bar. Open the menu to find a session that needs input, see where it came from and get back to it.
 
+Website: <https://alexey-krylov.github.io/AgentsBar/>
+
 ```text
 🟡2 🟢1
 ──────────────────────────────────────────────────
