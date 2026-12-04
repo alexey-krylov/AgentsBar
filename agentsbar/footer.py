@@ -58,6 +58,8 @@ def footer_lines(items, config, now, prefs, source_info, errors):
         lines.append(item(label, "grouping-" + value, icon, "----", options["grouping"] == value))
     compact = prefs.get("compact", str(int(config.get("compact", False)))) == "1"
     lines.append(item("agents.compact", "compact", "circle.grid.2x1", checked=compact))
+    show_provider = prefs.get("show_provider", str(int(config.get("show_provider", True)))) == "1"
+    lines.append(item("menu.show_provider", "show_provider", "app.badge", checked=show_provider))
     lines.append(item("menu.config", "config", "gearshape.fill"))
     feedback = config.get("feedback_url", "https://github.com/alexey-krylov/AgentsBar/issues/new")
     if isinstance(feedback, str) and urlsplit(feedback).scheme == "https" and all(c.isprintable() and c not in '| "\\' for c in feedback):

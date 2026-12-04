@@ -104,6 +104,7 @@
   "row.open_session": "打开会话",
   "row.reveal_folder": "打开会话文件夹",
   "agents.compact": "紧凑计数器",
+  "menu.show_provider": "显示提供方",
   "agents.stats_sources": "按来源查看会话",
   "agents.notify_wait": "等待输入",
   "agents.notify_stop": "本轮已完成",

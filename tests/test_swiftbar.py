@@ -46,9 +46,10 @@ class SwiftBarTests(unittest.TestCase):
             self.assertNotRegex(output, r" (?:tooltip|length)=")
             output = re.sub(r"\033\[[0-9;]*m", "", output)
             self.assertEqual(output.splitlines()[0], "Agents Bar 🟡1 🟢1")
-            self.assertIn("🟡 ✳︎ Review changes · ❓ · waiting", output)
-            self.assertIn("🟢 ⬡ ❯", output)
-            self.assertIn("⚪ Ⓗ Local inference · status unknown", output)
+            for title in ("Review changes · ❓ · waiting", "Local inference · status unknown"):
+                row = next(line for line in output.splitlines() if title in line)
+                self.assertRegex(row, r" (image=|badge=)")
+                (self.assertNotRegex if " image=" in row else self.assertRegex)(row, r"^[🟡🟢⚪] ")
             self.assertIn("Hooch Code · Pi", output)
             self.assertRegex(output, r"--qwen3 \| [^\n]*sfimage=cpu")
             self.assertNotIn("--⚠", output)

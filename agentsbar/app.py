@@ -19,7 +19,7 @@ from .state import State
 
 DEFAULTS = {
     "window_sec": 10800, "fresh_sec": 3600, "ack_sec": 3600,
-    "provider_timeout": 3.5, "compact": False, "text_badges": False,
+    "provider_timeout": 3.5, "compact": False, "text_badges": False, "show_provider": True,
     "waiting_reminder_sec": 0, "idle_reminder_sec": 0,
     "providers": {}, "extra_providers": [],
 }
@@ -57,8 +57,8 @@ def dispatch(state, providers, config, cache, action, token, now):
     from .services import dispatch_extra
     if dispatch_extra(state, providers, config, cache, action, token, now):
         return
-    if action in {"compact", "quiet"}:
-        default = int(config["compact"]) if action == "compact" else 0
+    if action in {"compact", "quiet", "show_provider"}:
+        default = int(config[action]) if action in {"compact", "show_provider"} else 0
         state.set(action, int(not int(state.get(action, default))))
         return
     if action == "ack-all":

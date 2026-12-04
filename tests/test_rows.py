@@ -21,15 +21,15 @@ class SessionRowTests(unittest.TestCase):
                         actions=["open", "reveal_file"], client="terminal")
         self.config = {"text_badges": False, "grouping": "inline"}
 
-    def lines(self, rank=0, mark=None, indent="", bookmarked=False, collide=False, **values):
+    def lines(self, rank=0, mark=None, indent="", bookmarked=False, collide=False, logos=False, **values):
         row = dict(self.row, **values)
         return session_lines((rank, "KEY", row, mark or {}), indent,
                              {"example": self.provider}, self.config,
-                             {row.get("cwd")} if collide else set(), 1000, bookmarked)
+                             {row.get("cwd")} if collide else set(), 1000, bookmarked, logos)
 
     def test_live_row_matches_state_and_duration(self):
         line = self.lines(state_since=910, last_activity_at=998, subagents=2)[0]
-        self.assertIn("🟡 ◇ " + STALE + "❯" + RESET + " Build package · 🤖×2 · " + WORKING + "1m", line)
+        self.assertIn("🟡 " + STALE + "❯" + RESET + " Build package · 🤖×2 · " + WORKING + "1m", line)
         self.assertIn("param2=provider-open param3=KEY", line)
         self.assertIn("color=#cc7700", line)
         waiting = self.lines(phase="waiting", state_duration_sec=3723)[0]
@@ -38,6 +38,37 @@ class SessionRowTests(unittest.TestCase):
             items = self.lines(rank=rank, phase="idle")
             self.assertIn(color + "10s", items[0])
             self.assertEqual(any("Mark as read" in entry for entry in items), rank == 1)
+
+    def test_badge_keeps_emoji_newer_than_the_runtime_unicode_table(self):
+        self.provider.icon = "🫙"
+        self.assertIn(' badge="🫙"', self.lines(logos=True)[0])
+
+    def test_provider_logo_shows_only_when_requested_and_survives_hover(self):
+        def image(owner, client, extra, color=""):
+            return "DOT" + color.lstrip("#") if color else "LOGO"
+        with patch("agentsbar.rows.menu_image", side_effect=image):
+            hidden = self.lines()
+            self.assertNotIn("image=", hidden[0])
+            self.assertNotIn("badge=", hidden[0])
+            self.assertIn("color=#cc7700", hidden[0])
+            self.assertTrue(hidden[0].startswith("🟡 "))
+            self.assertTrue(any("Example · CLI" in r and "image=LOGO" in r and "sfimage" not in r for r in hidden))
+            shown = self.lines(logos=True)[0]
+            self.assertIn(" image=DOTffcc00 width=30 height=16", shown)
+            self.assertNotIn("color=", shown)
+            self.assertNotIn("🟡", shown)
+            self.assertTrue(shown.startswith(STALE + "❯" + RESET + " Build package"))
+            self.assertNotIn("/usr/bin/true", shown)
+            inert = self.lines(logos=True, actions=[])[0]
+            self.assertIn(" shell=/usr/bin/true terminal=false refresh=false", inert)
+            self.assertNotIn("/usr/bin/true", self.lines(actions=[])[0])
+            pinned = self.lines(logos=True, bookmarked=True, indent="--")[0]
+            self.assertIn(" image=LOGO ", pinned + " ")
+            self.assertNotIn("width=", pinned)
+            self.config["text_badges"] = True
+            self.assertIn(' badge="Ex"', self.lines(logos=True)[0])
+        with patch("agentsbar.rows.menu_image", return_value=""):
+            self.assertTrue(any("Example · CLI" in r and "sfimage=square.stack.3d.up" in r for r in self.lines()))
 
     def test_hierarchy_capabilities_and_safe_arguments(self):
         rows = self.lines(indent="--", actions=["open", "remind", "delete", "reveal_file", "inspect"],
@@ -57,7 +88,7 @@ class SessionRowTests(unittest.TestCase):
     def test_bookmark_uses_pin_time_and_toggles_current_color(self):
         rows = self.lines(phase="waiting", mark={"bookmarked": 1, "bookmarked_at": 700, "tag": "blue"},
                           bookmarked=True, indent="--")
-        self.assertTrue(rows[0].startswith("--◇ "))
+        self.assertNotIn("badge=", rows[0])
         self.assertIn(core.TAG_GLYPH["blue"], rows[0])
         self.assertIn(" · 5m | ", rows[0])
         self.assertNotIn("❓", rows[0])
@@ -78,7 +109,8 @@ class SessionRowTests(unittest.TestCase):
         self.assertNotIn("⎇", rows[0])
         self.assertIn(WAITING + "⚠ 95%", rows[0])
         self.assertFalse(any("Source ·" in line for line in rows))
-        for label in ("Example · CLI · Pi", "local-model", "Read src/app.py", "5% — 190k/200k"):
+        self.assertFalse(any("Read src/app.py" in r for r in rows))
+        for label in ("Example · CLI · Pi", "local-model", "5% — 190k/200k"):
             self.assertTrue(any(label in r for r in rows), label)
         self.assertTrue(any("param2=folder-project" in r and "--Repo" in r for r in rows))
         self.assertTrue(any("param2=folder-cwd" in r and "--topic" in r and "color=#cc0000" in r for r in rows))
@@ -123,7 +155,7 @@ class SessionRowTests(unittest.TestCase):
                 actual = []
                 for line in lines:
                     label, params = line.split(" | ")
-                    attributes = re.findall(r"(?:^| )(sfimage|sfcolor|checked|refresh)=([^ ]+)", params)
+                    attributes = re.findall(r"(?:^| )(sfimage|sfcolor|checked|refresh|badge)=([^ ]+)", params)
                     actual.append((label, dict(attributes)))
                 self.assertEqual(actual, [(row[lang_index], row[2]) for row in expected])
 
@@ -150,7 +182,7 @@ class SessionRowTests(unittest.TestCase):
     def test_unknown_and_disabled_sources(self):
         self.config.update(text_badges=True, grouping="submenu")
         rows = self.lines(rank=3, phase="unknown", group="Invisible name", title="Old chat", actions=["reveal_folder"])
-        self.assertIn("⚪ Ex ", rows[0])
+        self.assertIn(' badge="Ex"', self.lines(rank=3, phase="unknown", logos=True)[0])
         self.assertIn("status unknown", rows[0])
         self.assertFalse(any("Invisible name" in r for r in rows))
         self.assertFalse(any("param2=provider-open" in r or "Remind" in r or "Delete…" in r for r in rows))

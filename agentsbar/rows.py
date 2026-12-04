@@ -6,7 +6,8 @@ import os
 
 from .runtime import core, render
 from .i18n import lang, t
-from .menu import ICONS, TAGS, action_params, clean
+from .menu import ICONS, TAGS, action_params, clean, quoted
+from .notification_icons import menu_image
 
 
 RESET = core._ANSI_RESET
@@ -14,6 +15,7 @@ WORKING, WAITING = core._ANSI_WORKING, core._ANSI_WAITING
 FRESH, ACK, STALE = core._ANSI_FRESH, core._ANSI_ACK, core._ANSI_STALE
 DIM, WORKTREE = core._ANSI_DIM, core._ANSI_FRESH_BAR
 COLORS = tuple(group.color for group in core.RenderGroup)
+DOTS = ("#ffcc00", "#34c759", "#0a84ff", "#f2f2f2")
 NAVIGATION = ("open", "raise_terminal", "resume_terminal")
 PASSIVE_ACTIONS = {"copy", "provider-remind", "provider-reveal_file", "provider-reveal_folder",
                    "provider-reveal_project", "folder-cwd", "folder-project"}
@@ -201,7 +203,12 @@ def location_lines(lines, prefix, token, row, collision):
         passive(lines, prefix, branch, "arrow.triangle.branch")
 
 
-def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False):
+def client_of(row):
+    client = row.get("display_client")
+    return client if isinstance(client, str) and client else row.get("client") or ""
+
+
+def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False, logos=False):
     rank, token, row, mark = item
     key = row["key"]
     provider = providers.get(key["provider_id"])
@@ -213,8 +220,12 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     collision = rank == 0 and bool(cwd) and os.path.normpath(cwd) in collisions
     primary = next((action for action in NAVIGATION if action in row["actions"]), None)
 
-    markers = [] if bookmarked_view else [ICONS[rank]]
-    markers.append(clean(badge))
+    extra = tuple(map(str, config.get("extra_providers", ())))
+    logo = menu_image(key["provider_id"], client_of(row), extra)
+    image = ""
+    if logos and logo and not config.get("text_badges"):
+        image = logo if bookmarked_view else menu_image(key["provider_id"], client_of(row), extra, DOTS[rank])
+    markers = [] if bookmarked_view or image else [ICONS[rank]]
     if row.get("client") == "terminal":
         markers.append(STALE + "❯" + RESET)
     if mark.get("tag") in core.TAG_GLYPH:
@@ -239,25 +250,35 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     if status:
         segments.append(status)
     lines = []
+    text = " · ".join(segments)
     style = "font=Menlo ansi=true"
-    if not bookmarked_view:
+    if image:
+        # A fixed-size image keeps glyph widths from shifting titles; explicit size stops SwiftBar shrinking it.
+        style += " image=" + image + ("" if bookmarked_view else " width=30 height=16")
+    elif logos:
+        style += " badge=" + quoted(badge)
+    # SwiftBar 2.1.1 drops an inline image when it recolours a `color=` row on hover.
+    if not bookmarked_view and not image:
         style += " color=" + COLORS[rank]
-    leaf(lines, indent, " · ".join(segments), "", "provider-" + primary if primary else "", token, style)
+    elif not primary:
+        # SwiftBar disables an item with neither an action nor `color=`, and a disabled row cannot open its submenu.
+        style += " shell=/usr/bin/true terminal=false refresh=false"
+    leaf(lines, indent, text, "", "provider-" + primary if primary else "", token, style)
 
     prefix = indent + "--"
     session_actions(lines, prefix, token, row, mark, rank, primary)
-    client = row.get("display_client")
-    if not isinstance(client, str) or not client:
-        client = row.get("client")
+    client = client_of(row)
     source = " · ".join(clean(v) for v in (name, CLIENT_NAMES.get(client, client), row.get("executor")) if v)
-    passive(lines, prefix, source, "square.stack.3d.up")
+    if logo and source:
+        leaf(lines, prefix, DIM + source + RESET, "", style="font=Menlo ansi=true image=" + logo)
+    else:
+        passive(lines, prefix, source, "square.stack.3d.up")
     if group:
         passive(lines, prefix, group, "tray.full")
     location_lines(lines, prefix, token, row, collision)
     if row.get("model_badge", config.get("model_badge", True)):
         passive(lines, prefix, row.get("model"), "cpu")
     passive(lines, prefix, context_label, "gauge.medium")
-    passive(lines, prefix, row.get("last_tool_use"), "wrench.and.screwdriver")
     if bookmarked_view and row.get("unavailable"):
         passive(lines, prefix, unavailable_label(row), "exclamationmark.circle")
     observed = number(row.get("observed"))

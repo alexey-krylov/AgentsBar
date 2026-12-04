@@ -104,6 +104,7 @@
   "row.open_session": "Mở phiên",
   "row.reveal_folder": "Mở thư mục phiên",
   "agents.compact": "Bộ đếm thu gọn",
+  "menu.show_provider": "Hiện nhà cung cấp",
   "agents.stats_sources": "Phiên theo nguồn",
   "agents.notify_wait": "Đang chờ nhập liệu",
   "agents.notify_stop": "Đã hoàn thành lượt",

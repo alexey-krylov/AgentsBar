@@ -1,5 +1,5 @@
 [
-  ["🟢 ◇ \u001b[2;37m❯\u001b[0m \u001b[38;5;208mⓞ\u001b[0m \u001b[2;37mReleases · \u001b[0mRelease · \u001b[1;92mⓦ\u001b[0m · \u001b[1;36m20s\u001b[0m", "🟢 ◇ \u001b[2;37m❯\u001b[0m \u001b[38;5;208mⓞ\u001b[0m \u001b[2;37mReleases · \u001b[0mRelease · \u001b[1;92mⓦ\u001b[0m · \u001b[1;36m20с\u001b[0m", {"refresh": "true"}],
+  ["🟢 \u001b[2;37m❯\u001b[0m \u001b[38;5;208mⓞ\u001b[0m \u001b[2;37mReleases · \u001b[0mRelease · \u001b[1;92mⓦ\u001b[0m · \u001b[1;36m20s\u001b[0m", "🟢 \u001b[2;37m❯\u001b[0m \u001b[38;5;208mⓞ\u001b[0m \u001b[2;37mReleases · \u001b[0mRelease · \u001b[1;92mⓦ\u001b[0m · \u001b[1;36m20с\u001b[0m", {"refresh": "true"}],
   ["--Remind", "--Напомнить", {"refresh": "false", "sfimage": "speaker.wave.2.fill", "sfcolor": "systemBlue"}],
   ["--Mark as read", "--Отметить прочитанным", {"refresh": "true", "sfimage": "checkmark.circle.fill", "sfcolor": "systemBlue"}],
   ["--Forget", "--Забыть", {"refresh": "true", "sfimage": "eraser.fill", "sfcolor": "systemOrange"}],

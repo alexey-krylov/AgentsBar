@@ -104,6 +104,7 @@
   "row.open_session": "Открыть сессию",
   "row.reveal_folder": "Открыть папку сессии",
   "agents.compact": "Компактные счётчики",
+  "menu.show_provider": "Показывать провайдера",
   "agents.stats_sources": "Сессии по источникам",
   "agents.notify_wait": "Ожидание ответа",
   "agents.notify_stop": "Ход завершён",

@@ -82,7 +82,7 @@ class AppTests(unittest.TestCase):
         menu = self.invoke()
         self.assertEqual(menu.splitlines()[0], "Agents Bar 🟡1")
         self.assertIn("Bookmarks |", menu)
-        self.assertIn("--o Build", menu)
+        self.assertRegex(menu, r"--Build [^\n]* badge=\"o\"")
         self.config["providers"]["one"]["delay"] = 2
         self.config["provider_timeout"] = 0.4
         menu = self.invoke()
@@ -91,7 +91,13 @@ class AppTests(unittest.TestCase):
         self.config["providers"]["one"]["enabled"] = False
         self.assertIn("Source disabled", self.invoke())
         self.config["providers"]["one"].update(enabled=True, delay=0)
-        self.assertIn("--o Build", self.invoke())
+        self.assertRegex(self.invoke(), r"--Build [^\n]* badge=\"o\"")
+        self.invoke("act", "show_provider")
+        menu = self.invoke()
+        self.assertNotIn("badge=", menu)
+        self.assertRegex(menu, r"Show provider \| [^\n]*checked=false")
+        self.invoke("act", "show_provider")
+        self.assertRegex(self.invoke(), r"--Build [^\n]* badge=\"o\"")
 
     def test_malformed_snapshot_does_not_break_other_sources(self):
         self.config["providers"]["one"]["extra"] = {"cwd": ["invalid"]}

@@ -104,6 +104,7 @@
   "row.open_session": "Open session",
   "row.reveal_folder": "Open session folder",
   "agents.compact": "Compact counters",
+  "menu.show_provider": "Show provider",
   "agents.stats_sources": "Sessions by source",
   "agents.notify_wait": "Waiting for input",
   "agents.notify_stop": "Turn completed",

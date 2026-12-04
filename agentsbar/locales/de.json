@@ -104,6 +104,7 @@
   "row.open_session": "Sitzung öffnen",
   "row.reveal_folder": "Sitzungsordner öffnen",
   "agents.compact": "Kompakte Zähler",
+  "menu.show_provider": "Anbieter anzeigen",
   "agents.stats_sources": "Sitzungen nach Quelle",
   "agents.notify_wait": "Wartet auf Eingabe",
   "agents.notify_stop": "Durchgang abgeschlossen",

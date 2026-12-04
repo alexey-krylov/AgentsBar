@@ -104,6 +104,7 @@
   "row.open_session": "Apri sessione",
   "row.reveal_folder": "Apri cartella sessione",
   "agents.compact": "Contatori compatti",
+  "menu.show_provider": "Mostra provider",
   "agents.stats_sources": "Sessioni per origine",
   "agents.notify_wait": "In attesa di input",
   "agents.notify_stop": "Turno completato",

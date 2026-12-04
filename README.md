@@ -5,12 +5,12 @@ A SwiftBar plugin for following Claude Code, Codex, Hooch Code and Kimi Code con
 ```text
 🟡2 🟢1
 ──────────────────────────────────────────────────
-🟡 ✳︎  Release review · ❓ · waiting 2m
-🟡 ⬡ ❯ Schema migration · 4m
-🟢 Ⓗ   Index discussion · 1m
+🟡✳︎ Release review · ❓ · waiting 2m
+🟡⬡ ❯ Schema migration · 4m
+🟢🫙 Index discussion · 1m
 ```
 
-The circle shows attention state. Yellow covers working and waiting sessions, green marks a recently finished turn, blue marks an acknowledged or aged completion, and white covers older sessions and uncertain state. The next symbol identifies the application. A terminal session has an additional `❯`. Open a row's submenu for the source name, model when known, available actions, tags and bookmarks. The top-level counters combine all enabled sources.
+The circle shows attention state. Yellow covers working and waiting sessions, green marks a recently finished turn, blue marks an acknowledged or aged completion, and white covers older sessions and uncertain state. When the menu holds sessions from more than one application, the circle is followed by that application's logo, taken from its installed editor extension; without a logo, or with `text_badges`, a badge beside the submenu arrow identifies it instead. *Tools → Show provider* turns this off, leaving the logo only in the row's submenu. A terminal session has an additional `❯` before the title. Open a row's submenu for the source name, model when known, available actions, tags and bookmarks. The top-level counters combine all enabled sources.
 
 ## Install from a checkout
 
@@ -35,7 +35,7 @@ AGENTS_BAR_HOME="$(mktemp -d)" ./agents-bar.5s.py
 
 * **Claude Code ✳︎** uses Claude's local transcripts and event sidecars. The context indicator uses the session’s reported window when Claude Code runs its status line. An existing Claude Agents Bar hook can supply the events. For a fresh install, see the [Claude provider](providers/claude/README.md) for hook setup. Bring over existing bookmarks, tags, acknowledgements and hide cutoffs with `./agents-bar.5s.py import-claude`. This import can be run again. It writes to the Agents Bar database.
 * **Codex ⬡** discovers local editor and CLI conversations under `$CODEX_HOME` or `~/.codex`. The rollout supplies the event history and the session index supplies names when available. See the [Codex provider](providers/codex/README.md) for terminal resumption and editor configuration.
-* **Hooch Code Ⓗ** reads session headers from VS Code and VSCodium, including projectless chats and local-model conversations. The badge identifies Hooch even when it uses Pi or OpenCode to reach the model. See the [Hooch provider](providers/hooch/README.md) for custom profile roots and available actions.
+* **Hooch Code 🫙** reads session headers from VS Code and VSCodium, including projectless chats and local-model conversations. The badge identifies Hooch even when it uses Pi or OpenCode to reach the model. See the [Hooch provider](providers/hooch/README.md) for custom profile roots and available actions.
 
 * **Kimi Code Ⓚ** reads sessions used by the standalone Moonshot editor extension from `~/.kimi-code`. It recognizes the extension’s session metadata and active client identity in the shared Kimi store. Set `providers.kimi.root` for a custom store. Use the session submenu to reveal its folder in Finder.
 

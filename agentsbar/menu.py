@@ -2,6 +2,7 @@
 
 from collections import Counter
 import os
+import unicodedata
 
 from .runtime import core, render as presentation
 from .i18n import t, lang
@@ -17,7 +18,8 @@ TAGS = ("red", "orange", "yellow", "green", "blue", "purple", "white")
 
 def clean(value):
     # SwiftBar interprets a pipe as the start of attributes and unescapes backslashes.
-    return " ".join("".join(c if c.isprintable() else " " for c in str(value)).replace("|", "¦").replace("\\", "＼").split())
+    # Python 3.9 knows Unicode 13, so newer emoji are unassigned (Cn) there; keep them.
+    return " ".join("".join(c if c.isprintable() or unicodedata.category(c) == "Cn" else " " for c in str(value)).replace("|", "¦").replace("\\", "＼").split())
 
 
 def quoted(value):
@@ -80,6 +82,8 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
     compact = prefs.get("compact", str(int(config["compact"]))) == "1"
     title = presentation.menubar_title({g: counts[g.order] for g in core.RenderGroup}, compact)
     lines = [title, "---"]
+    show_provider = prefs.get("show_provider", str(int(config.get("show_provider", True)))) == "1"
+    logos = show_provider and len({i[2]["key"]["provider_id"] for i in items + bookmarks}) > 1
     cwd_counts = Counter(os.path.normpath(i[2]["cwd"]) for i in items if i[0] == 0 and i[2].get("cwd"))
     collisions = {cwd for cwd, count in cwd_counts.items() if count > 1}
     if not items:
@@ -91,7 +95,7 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
         for item in members:
             if previous is not None and previous != item[0]:
                 lines.append("---")
-            lines.extend(session_lines(item, "", providers, config, collisions, now))
+            lines.extend(session_lines(item, "", providers, config, collisions, now, logos=logos))
             previous = item[0]
 
     if config["grouping"] == "submenu":
@@ -113,7 +117,7 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
             counters = " ".join(ICONS[n] + (str(by_rank[n]) if by_rank[n] > 1 else "") for n in sorted(by_rank))
             lines.append(counters + " · " + label + " | shell=/usr/bin/true terminal=false refresh=false font=Menlo")
             for item in members:
-                lines.extend(session_lines(item, "--", providers, config, collisions, now))
+                lines.extend(session_lines(item, "--", providers, config, collisions, now, logos=logos))
         if groups and ungrouped:
             lines.append("---")
         flat(ungrouped)
@@ -124,6 +128,6 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
     if bookmarks:
         lines.append(t("menu.bookmarks") + " | font=Menlo sfimage=bookmark.fill")
         for item in sorted(bookmarks, key=lambda i: (i[0], -(i[2].get("last_activity_at") or 0), i[1])):
-            lines.extend(session_lines(item, "--", providers, config, collisions, now, bookmarked_view=True))
+            lines.extend(session_lines(item, "--", providers, config, collisions, now, bookmarked_view=True, logos=logos))
     lines.extend(footer_lines(items, config, now, prefs, source_info, errors))
     return lines, items

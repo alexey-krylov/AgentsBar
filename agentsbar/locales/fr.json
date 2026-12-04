@@ -104,6 +104,7 @@
   "row.open_session": "Ouvrir la session",
   "row.reveal_folder": "Ouvrir le dossier de la session",
   "agents.compact": "Compteurs compacts",
+  "menu.show_provider": "Afficher le fournisseur",
   "agents.stats_sources": "Sessions par source",
   "agents.notify_wait": "En attente de saisie",
   "agents.notify_stop": "Tour terminé",

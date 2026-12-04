@@ -29,7 +29,7 @@ For a CLI session with a confirmed completed or interrupted turn, Agents Bar can
 
 The reader scans `sessions/` and `archived_sessions/`. It matches the UUID in a rollout filename to its own `session_meta`, filters service and subagent sessions, and joins current names from `session_index.jsonl`. The first user message and shortened UUID provide fallback titles. The source's version-dependent SQLite database can be absent. The adapter stores offsets, titles and parsed metadata in its own rebuildable cache. A large cold scan can take several ticks; processing resumes at saved offsets. Warm scans stat candidate files and consume new records. An unfinished JSONL record is retried after the next append.
 
-When a rollout records a tool call and context usage, the submenu shows the last tool, the reported context window and the tokens used. These values refer to the most recent model call.
+When a rollout records a tool call and context usage, the submenu shows the reported context window and the tokens used. These values refer to the most recent model call.
 
 A matching turn completion yields the completion time; an interruption yields idle without a completion. Activity during an open turn refreshes the working signal. After `working_ttl_seconds` of silence the status becomes unknown. A fork can embed an entire parent rollout after its own metadata. For ambiguous forks the state stays unknown until a separately attributed turn or the optional hook supplies evidence.
 

@@ -105,6 +105,7 @@
   "row.open_session": "開啟工作階段",
   "row.reveal_folder": "開啟工作階段資料夾",
   "agents.compact": "精簡計數器",
+  "menu.show_provider": "顯示提供者",
   "agents.stats_sources": "依來源顯示工作階段",
   "agents.notify_wait": "等待輸入",
   "agents.notify_stop": "本輪已完成",

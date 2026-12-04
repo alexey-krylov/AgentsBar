@@ -2,8 +2,9 @@
   "api_version": 1,
   "id": "hooch",
   "name": "Hooch Code",
-  "icon": "Ⓗ",
+  "icon": "🫙",
   "short_name": "H",
   "executable": "hooch.py",
-  "editor_extension": "hooch-code.hooch-code"
+  "editor_extension": "hooch-code.hooch-code",
+  "menu_template": "media/icon.svg"
 }
