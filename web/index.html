@@ -89,7 +89,7 @@ p { color: var(--fg-2); line-height: 1.52; text-wrap: pretty; }
 @media (prefers-color-scheme: dark) { .film-stage::before { opacity: .7; } }
 .desk { position: relative; aspect-ratio: 16 / 8; border-radius: clamp(14px, 2.2vw, 26px); overflow: hidden; box-shadow: var(--shadow); container-type: inline-size; text-align: left;
   background: radial-gradient(circle at 18% 22%, #5a6fd8 0, transparent 42%), radial-gradient(circle at 84% 80%, #2c8f7a 0, transparent 46%), radial-gradient(circle at 60% 10%, #a65bc9 0, transparent 40%), linear-gradient(135deg, #222a55, #121626); }
-.menubar { position: absolute; inset: 0 0 auto 0; height: 4.4cqw; min-height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 2cqw; background: rgba(20, 22, 34, .45); backdrop-filter: blur(20px); color: #f5f5f7; font-size: max(11px, 1.45cqw); }
+.menubar { position: absolute; inset: 0 0 auto 0; height: 4.4cqw; min-height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 2cqw; background: rgba(16, 18, 30, .55); color: #f5f5f7; font-size: max(11px, 1.45cqw); }
 .menubar .left, .menubar .right { display: flex; align-items: center; gap: 1.8cqw; }
 .menubar b { font-weight: 650; }
 .menubar .glyph { width: 1.6cqw; min-width: 10px; height: 1.1cqw; min-height: 7px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .85; }
@@ -102,7 +102,21 @@ p { color: var(--fg-2); line-height: 1.52; text-wrap: pretty; }
 .menu ul { list-style: none; padding: 0; position: relative; }
 .menu li { display: flex; align-items: center; gap: .8cqw; padding: .62cqw 1.6cqw; white-space: nowrap; border-radius: .6cqw; margin: 0 .6cqw; transition: background .3s; }
 .menu li.sep { height: 1px; padding: 0; margin: .5cqw 1.6cqw; background: rgba(255, 255, 255, .12); }
-.menu li.flash { background: rgba(10, 132, 255, .32); }
+.menu li.flash { background: rgba(255, 255, 255, .07); }
+.menu li[data-id], .menu li.foot { cursor: default; }
+.menu li.hot { background: #2f6fe0; color: #fff; }
+.menu li.hot .d, .menu li.hot .chev, .menu li.hot .meta span { color: #fff; }
+.sub { position: absolute; z-index: 5; width: 27cqw; min-width: 190px; border-radius: 1.2cqw; padding: .6cqw 0; background: rgba(42, 43, 52, .9); backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .1); color: #ececf1; font-size: max(10px, 1.3cqw); opacity: 0; transform: translateX(6px); pointer-events: none; transition: opacity .15s, transform .15s; }
+.sub.open { opacity: 1; transform: none; pointer-events: auto; }
+.sub div { display: flex; align-items: center; gap: .8cqw; padding: .5cqw 1.4cqw; margin: 0 .5cqw; border-radius: .5cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub div:hover:not(.info) { background: #2f6fe0; }
+.sub .info { color: #8e8e98; font-family: var(--mono); }
+.sub .line { height: 1px; padding: 0; margin: .45cqw 1.4cqw; background: rgba(255, 255, 255, .12); }
+.sub svg, .sub img { width: max(10px, 1.3cqw); height: max(10px, 1.3cqw); flex: none; }
+.sub svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sub .go { margin-left: auto; }
+.hint { position: absolute; right: 2cqw; bottom: 2cqw; color: rgba(255, 255, 255, .6); font-size: max(10px, 1.2cqw); transition: opacity .2s; }
+.sub.open ~ .hint { opacity: 0; }
 .menu .logo { width: max(10px, 1.45cqw); height: max(10px, 1.45cqw); flex: none; }
 .menu .title { overflow: hidden; text-overflow: ellipsis; }
 .menu .meta { display: inline-flex; gap: .7cqw; align-items: center; }
@@ -296,7 +310,9 @@ footer a:hover { color: var(--fg); }
           <div class="left"><b>Code</b><span>File</span><span>Edit</span><span>View</span></div>
           <div class="right"><span class="glyph"></span><span class="counters" id="counters"></span><span class="glyph"></span><span>Thu 10:24</span></div>
         </div>
-        <div class="menu"><ul id="rows"></ul></div>
+        <div class="menu" id="menuPanel"><ul id="rows"></ul></div>
+        <div class="sub" id="sub" aria-hidden="true"></div>
+        <span class="hint">Hover or tap a session to open its submenu</span>
         <div class="banner" id="banner"><img id="bannerLogo" src="assets/logos/claude.png" alt="" /><div><b id="bannerTitle"></b><span id="bannerSub"></span><span id="bannerText"></span></div></div>
         <button class="toggle" id="toggle" type="button" aria-label="Pause the animation"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="play" d="M5 3l8 5-8 5z"/></svg></button>
       </div>
@@ -469,12 +485,12 @@ footer a:hover { color: var(--fg); }
   const ORDER = { working: 0, fresh: 1, ack: 2, older: 3 };
   const logo = p => `assets/logos/${p}.png`;
   const start = () => [
-    { id: 1, p: "claude", title: "Migrate billing webhooks to v2", state: "working", time: "1m", subs: 0, ctx: 0 },
-    { id: 2, p: "codex", title: "Fix flaky checkout test", state: "working", time: "40s", wait: true, term: true },
-    { id: 3, p: "claude", title: "Summarise the incident timeline", state: "fresh", time: "7m" },
-    { id: 4, p: "kimi", title: "Draft release notes for 2.3", state: "fresh", time: "40m" },
-    { id: 5, p: "claude", title: "Review PR #412: rate limiter", state: "ack", time: "3m", ctx: 88 },
-    { id: 6, p: "codex", title: "Add OpenAPI schema for refunds", state: "older", time: "1h 6m", wt: true },
+    { id: 1, p: "claude", title: "Migrate billing webhooks to v2", state: "working", time: "1m", subs: 0, ctx: 0, src: "Claude Code · VSCodium", proj: "payments-api", branch: "webhooks-v2", model: "claude-opus-4-5", used: "120k/200k" },
+    { id: 2, p: "codex", title: "Fix flaky checkout test", state: "working", time: "40s", wait: true, term: true, src: "Codex · CLI", proj: "storefront", branch: "main", model: "gpt-5-codex", used: "64k/272k" },
+    { id: 3, p: "claude", title: "Summarise the incident timeline", state: "fresh", time: "7m", src: "Claude Code · VSCodium", proj: "notes", model: "claude-sonnet-4-5", used: "38k/200k" },
+    { id: 4, p: "kimi", title: "Draft release notes for 2.3", state: "fresh", time: "40m", src: "Kimi Code · VSCodium", proj: "payments-api", branch: "main", model: "kimi-k2" },
+    { id: 5, p: "claude", title: "Review PR #412: rate limiter", state: "ack", time: "3m", ctx: 88, src: "Claude Code · VSCodium", proj: "payments-api", branch: "main", model: "claude-sonnet-4-5", used: "176k/200k" },
+    { id: 6, p: "codex", title: "Add OpenAPI schema for refunds", state: "older", time: "1h 6m", wt: true, src: "Codex · VSCodium", proj: "payments-api", branch: "refunds-schema", model: "gpt-5-codex" },
   ];
   let rows = start();
   const list = document.getElementById("rows");
@@ -535,11 +551,56 @@ footer a:hover { color: var(--fg); }
   ];
   const desk = document.getElementById("desk");
   const toggle = document.getElementById("toggle");
-  let step = 0, stopped = false, visible = true;
+  let step = 0, stopped = false, visible = true, hovering = false, hideTimer = 0;
   render(0);
+
+  // The submenu opens beside a hovered (or tapped) row, as SwiftBar's does; the timeline waits meanwhile.
+  const sub = document.getElementById("sub");
+  const panel = document.getElementById("menuPanel");
+  const ICON = {
+    folder: '<svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>',
+    branch: '<svg viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 3-7 2-7 4"/></svg>',
+    cpu: '<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2"/></svg>',
+    gauge: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 8l3-2.5"/></svg>',
+  };
+  function openSub(li) {
+    const r = at(Number(li.dataset.id));
+    if (!r) return;
+    clearTimeout(hideTimer);
+    list.querySelectorAll("li.hot").forEach(x => x.classList.remove("hot"));
+    li.classList.add("hot");
+    const pct = r.used ? Math.round(100 - parseInt(r.used) / parseInt(r.used.split("/")[1]) * 100) + "% — " + r.used : "";
+    sub.innerHTML = [
+      r.state === "fresh" ? "<div>Mark as read</div>" : "",
+      "<div>Forget</div><div>Bookmark</div><div>Session<span class=\"go\">›</span></div><div>Tags<span class=\"go\">›</span></div><div class=\"line\"></div>",
+      `<div class="info"><img src="${logo(r.p)}" alt="">${r.src}</div>`,
+      r.proj ? `<div class="info">${ICON.folder}${r.proj}</div>` : "",
+      r.branch ? `<div class="info">${ICON.branch}${r.branch}</div>` : "",
+      r.model ? `<div class="info">${ICON.cpu}${r.model}</div>` : "",
+      pct ? `<div class="info">${ICON.gauge}${pct}</div>` : "",
+    ].join("");
+    const box = desk.getBoundingClientRect(), row = li.getBoundingClientRect(), menuBox = panel.getBoundingClientRect();
+    const narrow = box.width < 700;
+    sub.style.top = Math.min(row.top - box.top - 6, box.height - sub.offsetHeight - 8) + "px";
+    sub.style.left = narrow ? Math.max(8, menuBox.right - box.left - sub.offsetWidth - 8) + "px" : (menuBox.left - box.left - sub.offsetWidth + 4) + "px";
+    sub.classList.add("open");
+  }
+  function closeSub() {
+    hideTimer = setTimeout(() => {
+      sub.classList.remove("open");
+      list.querySelectorAll("li.hot").forEach(x => x.classList.remove("hot"));
+      hovering = false;
+    }, 220);
+  }
+  list.addEventListener("mouseover", e => { const li = e.target.closest("li[data-id]"); hovering = true; if (li) openSub(li); });
+  list.addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) { hovering = true; openSub(li); } });
+  panel.addEventListener("mouseleave", closeSub);
+  sub.addEventListener("mouseenter", () => { clearTimeout(hideTimer); hovering = true; });
+  sub.addEventListener("mouseleave", closeSub);
+  desk.addEventListener("click", e => { if (!e.target.closest(".menu, .sub, .toggle")) closeSub(); });
   if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: .3 }).observe(desk);
-    setInterval(() => { if (stopped || !visible) return; const f = steps[step](); render(f); step = (step + 1) % steps.length; }, 2100);
+    setInterval(() => { if (stopped || !visible || hovering) return; const f = steps[step](); render(f); step = (step + 1) % steps.length; }, 2100);
   } else toggle.hidden = true;
   toggle.addEventListener("click", () => {
     stopped = !stopped;
