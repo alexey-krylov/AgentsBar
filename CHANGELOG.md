@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09
+
+### Menu and notifications
+
+- Claude's 5-hour quota alerts are configurable: `notify_usage_threshold_start` sets the percentage of the window where the first banner fires, and `notify_usage_threshold_step` the gap between banners, each banner quoting the actual percentage and the time left before the window resets. The critical 95 % banner is unchanged. The defaults keep the previous 50/60/70/80/90 ladder, so nothing changes until the keys are set; `75` and `3` keep the menu quiet while the window is less than three quarters full.
+
 ## 1.0.0 — 2026-12-04
 
 First release of Agents Bar. A single SwiftBar menu tracks conversations across four coding agents and refreshes every five seconds.
