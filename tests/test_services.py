@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from agentsbar import footer, services
-from agentsbar.runtime import core
+from agentsbar.runtime import core, sidecars
 from agentsbar.protocol import key_token
 from agentsbar.state import State
 
@@ -254,3 +254,94 @@ class ServiceTests(unittest.TestCase):
         self.click("config")
         self.assertEqual({"language":"ja"},json.loads(config.read_text()))
         self.assertEqual(["/usr/bin/open","-t",str(config)],run.call_args.args[0])
+
+
+class UsageAlertThresholds(unittest.TestCase):
+    """The config-driven escalation ladder in usage_alerts.
+
+    ``notify_usage_threshold_start`` / ``notify_usage_threshold_step`` move
+    the first 5-hour-window alert and the gap between alerts; the critical
+    95 % alert is fixed. Defaults keep the original 50/60/70/80/90 ladder.
+    """
+
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmpdir.name)
+        self.alerts = self.base / "agent-state.usage-alerts"
+        self._orig_alerts = core.USAGE_ALERTS_PATH
+        self._orig_lock = core._USAGE_ALERTS_LOCK_DIR
+        self._orig_config = core.CONFIG
+        core.USAGE_ALERTS_PATH = self.alerts
+        core._USAGE_ALERTS_LOCK_DIR = self.alerts.with_suffix(self.alerts.suffix + ".lock.d")
+        self.now = 1_700_000_000
+        self.window = str(self.now + 3600)
+
+    def tearDown(self):
+        core.USAGE_ALERTS_PATH = self._orig_alerts
+        core._USAGE_ALERTS_LOCK_DIR = self._orig_lock
+        core.CONFIG = self._orig_config
+        self._tmpdir.cleanup()
+
+    def _config(self, start=75, step=3):
+        core.CONFIG = core.Config(
+            usage_monitor="on", notify_on_usage=True,
+            notify_usage_threshold_start=start, notify_usage_threshold_step=step,
+        )
+
+    def _usage(self, five_used):
+        return core.Usage(
+            record_ts=self.now, five_used=five_used, five_resets_at=self.window,
+            seven_used=7, seven_resets_at=str(self.now + 345600),
+        )
+
+    def _run(self, five_used):
+        fired = []
+        with patch.object(services.usage_alerts, "_fire",
+                          side_effect=lambda pct, kind, secs: fired.append((pct, kind))), \
+                patch.object(sidecars, "read_usage", return_value=self._usage(five_used)):
+            services.usage_alerts.reconcile(self.now)
+        return fired
+
+    def test_threshold_ladders(self):
+        self.assertEqual((50, 60, 70, 80, 90), services.usage_alerts._thresholds(50, 10))
+        self.assertEqual((75, 78, 81, 84, 87, 90, 93), services.usage_alerts._thresholds(75, 3))
+        self.assertEqual((), services.usage_alerts._thresholds(95, 3))
+        self.assertEqual((), services.usage_alerts._thresholds(100, 5))
+
+    def test_config_coercion_and_defaults(self):
+        parsed = core.Config._from_mapping({
+            "notify_usage_threshold_start": 75, "notify_usage_threshold_step": 3,
+        })
+        self.assertEqual(75, parsed.notify_usage_threshold_start)
+        self.assertEqual(3, parsed.notify_usage_threshold_step)
+        fallback = core.Config._from_mapping({
+            "notify_usage_threshold_start": 0, "notify_usage_threshold_step": 101,
+        })
+        self.assertEqual(50, fallback.notify_usage_threshold_start)
+        self.assertEqual(10, fallback.notify_usage_threshold_step)
+
+    def test_quiet_below_start_then_first_alert_at_start(self):
+        self._config()
+        self.assertEqual([], self._run(56))
+        fired = self._run(75)
+        self.assertEqual([(75, "A")], fired)
+        self.assertEqual((self.window, 75), sidecars.read_usage_alerts())
+        self.assertEqual([], self._run(77))
+        self.assertEqual([(78, "A")], self._run(78))
+
+    def test_collapse_catches_up_to_one_alert_at_actual_pct(self):
+        self._config()
+        self.alerts.write_text(f"{self.window}\t75\n", encoding="utf-8")
+        self.assertEqual([(84, "A")], self._run(84))
+        self.assertEqual((self.window, 84), sidecars.read_usage_alerts())
+
+    def test_critical_keeps_kind_b_after_the_ladder(self):
+        self._config()
+        self.alerts.write_text(f"{self.window}\t93\n", encoding="utf-8")
+        self.assertEqual([(96, "B")], self._run(96))
+        self.assertEqual((self.window, 95), sidecars.read_usage_alerts())
+
+    def test_start_at_critical_leaves_only_the_critical_alert(self):
+        self._config(start=95)
+        self.assertEqual([], self._run(80))
+        self.assertEqual([(96, "B")], self._run(96))

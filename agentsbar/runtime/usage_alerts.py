@@ -7,8 +7,19 @@ import subprocess
 from . import core, sidecars
 from .core import _warn
 
-_THRESHOLDS = (50, 60, 70, 80, 90)
+#: the final "template B" alert — almost exhausted, only a refresh restores it.
 _CRITICAL = 95
+
+
+def _thresholds(start: int, step: int) -> tuple[int, ...]:
+    """Escalating "template A" thresholds: ``start``, then every ``step`` %.
+
+    The values come from validated config (1..100), so ``range`` is safe.
+    Defaults (50, 10) reproduce the original 50/60/70/80/90 ladder; a
+    ``start`` at or above :data:`_CRITICAL` yields an empty ladder and only
+    the critical alert remains.
+    """
+    return tuple(range(start, _CRITICAL, step))
 
 
 def _fire(pct: int, kind: str, reset_secs: int) -> None:
@@ -33,7 +44,8 @@ def reconcile(now: int) -> None:
 
     Progress is a single ``(window_key, max_threshold_fired)`` pair keyed by
     the window's ``resets_at``: a different key means the window rolled over,
-    so the counter resets to 0 and the fresh window alerts from 50 % again.
+    so the counter resets to 0 and the fresh window alerts from the first
+    threshold again.
     Only the highest newly-crossed threshold fires (collapsing a
     multi-threshold catch-up into one alert), and the notification carries the
     *actual* current percentage, not the threshold value.
@@ -65,7 +77,11 @@ def reconcile(now: int) -> None:
         prev = sidecars.read_usage_alerts()
         max_fired = prev[1] if (prev is not None and prev[0] == window) else 0
 
-        crossed = [t for t in (*_THRESHOLDS, _CRITICAL) if pct >= t and t > max_fired]
+        thresholds = _thresholds(
+            core.CONFIG.notify_usage_threshold_start,
+            core.CONFIG.notify_usage_threshold_step,
+        )
+        crossed = [t for t in (*thresholds, _CRITICAL) if pct >= t and t > max_fired]
         if not crossed:
             # Nothing new to announce. Still persist the window rollover (so a
             # new window starts from a 0 counter) — but only when the stored

@@ -4,8 +4,10 @@
 #
 # Like notify-idle.sh this is NOT a Claude Code hook — it is fired by the
 # plugin itself (agentsbar/runtime/usage_alerts.py) on the SwiftBar tick when
-# the 5-hour subscription window's used-% first crosses a threshold
-# (50/60/70/80/90 %, template A) or the critical 95 % (template B). The
+# the 5-hour subscription window's used-% first crosses a configurable
+# escalation threshold (notify_usage_threshold_start, then every
+# notify_usage_threshold_step % — template A) or the critical 95 % (template
+# B). The
 # rate_limits that drive this are only on the statusLine stdin, captured into
 # agent-state.usage by hooks/usage-sensor.sh; the threshold bookkeeping lives
 # on the Python side. This script just speaks.
@@ -32,10 +34,13 @@
 #                                                 done, Funk = awaiting,
 #                                                 Submarine = idle)
 #   notify_usage_title           string  "Current usage" — banner title (line 1)
-#   notify_usage_phrase_threshold string "Session limit at {pct}%" — 50/60 %;
+#   notify_usage_phrase_threshold string "Session limit at {pct}%" — early
+#                                                 threshold alerts;
 #                                                 "{pct}" → current percentage
 #   notify_usage_phrase_threshold_reset string "Session limit at {pct}%, resets
-#                                                 in {until}h" — 70/80/90 %;
+#                                                 in {until}h" — threshold
+#                                                 alerts in the top of the
+#                                                 window (>= 70 %);
 #                                                 "{until}" → whole hours left
 #   notify_usage_phrase_critical string "Session limit almost exhausted, resets
 #                                                 in {until}h" — 95 %

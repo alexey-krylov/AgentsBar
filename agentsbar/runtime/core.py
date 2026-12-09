@@ -131,6 +131,8 @@ class Config:
     notify_blocked_interval_sec: int = 10 * 60
     hide_archived_sessions: bool = True
     notify_on_usage: bool = True
+    notify_usage_threshold_start: int = 50
+    notify_usage_threshold_step: int = 10
     usage_monitor: str = "on"
     usage_fetch_interval_sec: int = 3 * 60
     ide_groups_mode: str = "inline"
@@ -236,6 +238,21 @@ class Config:
         take(
             "context_warning_threshold",
             "context_warning_threshold",
+            int,
+            _require_percent,
+        )
+        # Usage-alert escalation: the first 5-hour-window alert and the gap
+        # between alerts. Defaults keep the original 50/60/70/80/90 ladder
+        # (plus the critical 95); e.g. 75 / 3 alerts only in the top quarter.
+        take(
+            "notify_usage_threshold_start",
+            "notify_usage_threshold_start",
+            int,
+            _require_percent,
+        )
+        take(
+            "notify_usage_threshold_step",
+            "notify_usage_threshold_step",
             int,
             _require_percent,
         )
