@@ -165,6 +165,16 @@ class HoochTests(unittest.TestCase):
         path.parent.rmdir()
         self.assertEqual(status(), "missing")
 
+    def test_files_next_to_sessions_do_not_make_the_store_incomplete(self):
+        self.write_meta("project")
+        sessions = self.root / "v2/ws/project/sessions"
+        (sessions / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
+        (sessions / "notes.txt").write_text("not a session")
+        result = hooch.scan(self.request)
+        self.assertFalse(result["partial"])
+        self.assertEqual([row["key"] for row in result["sessions"]], [self.key])
+        self.assertEqual(hooch.lookup(self.request)["results"][0]["status"], "found")
+
     def test_cached_header_invalidated_by_atomic_replacement(self):
         path = self.write_meta("work")
         self.assertEqual(hooch.scan(self.request)["sessions"][0]["title"], "First chat")

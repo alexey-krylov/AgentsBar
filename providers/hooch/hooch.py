@@ -291,7 +291,9 @@ def read_store(store_id, store, request, db, wanted=None):
         fallback_folder = None
         read_workspace = False
         for child in children:
-            if child.is_symlink():
+            # A session is a directory. Finder drops .DS_Store beside the sessions once a
+            # click shows the folder; a file there must not fail the whole store.
+            if child.is_symlink() or not child.is_dir():
                 continue
             path = child / "meta.json"
             try:
