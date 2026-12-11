@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-11
+
+Hooch Code session scans now ignore files such as Finder’s `.DS_Store` beside session directories. Opening a session folder no longer leaves the menu showing an incomplete scan.
+
 ## 1.1.0 — 2026-12-09
 
 ### Menu and notifications
