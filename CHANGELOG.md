@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — 2026-12-23
+
+Hooch Code can now [notify Agents Bar directly](providers/hooch/README.md) after each successful turn. Queued replies keep their own spoken summaries. Enable the TurnEnd hook per editor profile to replace completion polling without duplicate announcements.
+
 ## 1.1.1 — 2026-12-11
 
 Hooch Code session scans now ignore files such as Finder’s `.DS_Store` beside session directories. Opening a session folder no longer leaves the menu showing an incomplete scan.

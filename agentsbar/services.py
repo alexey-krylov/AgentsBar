@@ -16,7 +16,7 @@ import time
 from .runtime import actions, core, render, sidecars, usage_alerts, usage_monitor
 from .i18n import t
 from .notification_icons import notification_brand, sender_binary
-from .protocol import ROOT, snapshot, timestamp
+from .protocol import ROOT, key_token, snapshot, timestamp
 
 
 def claude_stores(config):
@@ -252,6 +252,34 @@ def claude_notification(state, row, kind, config, prefs):
     return True
 
 
+def uses_turn_end(config, key):
+    source = config.get("providers", {}).get("hooch", {})
+    enabled = source.get("turn_end_stores", [])
+    return (key["provider_id"] == "hooch" and isinstance(enabled, list)
+            and key["store_id"] in enabled and source.get("enabled", True) is not False)
+
+
+def hooch_turn_end(state, config, store_id, payload, now):
+    from providers.hooch.hooch import stores
+
+    if payload["event"] != "TurnEnd":
+        raise ValueError("Expected Hooch TurnEnd")
+    key = dict(provider_id="hooch", store_id=store_id, native_id=payload["sessionId"])
+    token = key_token(key)
+    if not uses_turn_end(config, key):
+        return
+    _, client, _ = stores({"config": config["providers"]["hooch"]})[store_id]
+    duration = payload["durationMs"]
+    if type(duration) is not int or duration < 0 or not isinstance(payload["lastLine"], str):
+        raise ValueError("Invalid Hooch turn details")
+    cached = state.snapshot(token) or {}
+    row = dict(key=key, client=client, title=payload.get("sessionTitle") or cached.get("title"),
+               cwd=payload.get("cwd"), actions=cached.get("actions", []),
+               reply_tail=payload["lastLine"], turn_duration_sec=duration / 1000)
+    prefs = dict(state.db.execute("SELECT name,value FROM preferences"))
+    notification(state, token, row, "stop", config, prefs, now)
+
+
 def notification_details(row, config):
     marker = config.get("notify_summary_marker", "-- ")
     reply = row.get("reply_tail")
@@ -391,7 +419,7 @@ def _events(state, items, config, now, prefs):
             old = dict(event=event, phase=phase, fired=0)
         recent = prior_tick > 0 and event >= max(prior_tick - 1, now - 30)
         announce = not same and recent and row.get("notification_owner") != "legacy"
-        if announce:
+        if announce and not (phase == "stop" and uses_turn_end(config, row["key"])):
             notification(state, token, row, phase, config, prefs, now)
         interval = (config.get("waiting_reminder_sec", config.get("notify_blocked_interval_sec", 600)) if waiting
                     else config.get("idle_reminder_sec", config.get("notify_idle_interval_sec", 1800)))

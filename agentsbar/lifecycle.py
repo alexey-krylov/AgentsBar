@@ -299,6 +299,8 @@ def main(argv=None):
             command.add_argument("--notifications", action="store_true", help="Register immediate native Claude notifications.")
     query = subs.add_parser("usage", aliases=["usage-fetch"], help="Refresh the selected Claude subscription snapshot.")
     query.add_argument("--store", metavar="ID", help="Claude store ID (defaults to the default or sole store).")
+    hook = subs.add_parser("hooch-turn-end", help="Receive a Hooch TurnEnd event on stdin.")
+    hook.add_argument("store", help="Hooch store ID for this editor profile.")
     subs.add_parser("version", help="Print the installed build version.")
     subs.add_parser("help", help="Show this help.")
     args = list(sys.argv[1:] if argv is None else argv)
@@ -317,6 +319,16 @@ def main(argv=None):
             return 0
         directory = app_home()
         config = settings(directory)
+        if args.command == "hooch-turn-end":
+            from .services import hooch_turn_end
+            from .state import State
+            payload = json.load(sys.stdin)
+            state = State(directory)
+            try:
+                hooch_turn_end(state, config, args.store, payload, time.time())
+            finally:
+                state.db.close()
+            return 0
         if args.command in ("setup", "teardown"):
             return change_installation(args, config, directory)
         if args.command == "doctor":

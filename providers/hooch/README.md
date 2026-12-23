@@ -34,3 +34,17 @@ Keep the store ID when moving a profile. Hooch keeps its own session ID when a c
 ```
 
 The direct open action requires an unexpired callback for the configured editor with its window token. Agents Bar verifies the lease again on click, preserves the editor's routing parameters and appends the Hooch session ID. The editor verifies its own window token and ownership of the session before opening a tab. Finder remains available without an active editor window.
+
+## Completion notifications from Hooch Code 1.7.9 or later
+
+In the editor's user settings, add this entry to `hooch.hooks`. Use the absolute path from `command -v agents-bar` or the checkout's `bin/agents-bar`. Keep other hooks and register this command only once, under `TurnEnd`.
+
+```json
+"hooch.hooks": {
+  "TurnEnd": [{"command": "/opt/homebrew/bin/agents-bar hooch-turn-end vscodium-default"}]
+}
+```
+
+In Agents Bar's config.json, add `"turn_end_stores": ["vscodium-default"]` inside `providers.hooch`. Use the same store ID in both places (VS Code defaults to `vscode-default`). Each successful turn, including queued turns, now goes through the usual notification channels, quiet hours and duration threshold. The hook uses lastLine for spoken summaries. The menu still tracks status, waiting and unread reminders from snapshots. Completion polling stays on for other stores.
+
+Remove the store ID to restore polling. Remove the editor hook before uninstalling Agents Bar.
