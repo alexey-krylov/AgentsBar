@@ -24,7 +24,7 @@ Run a few agents at once and the one that needs you is never the window in front
 ## Highlights
 
 - **One list for every agent.** Claude Code, Codex and Kimi Code side by side, each row marked with its application's logo when more than one source is in the menu. More sources plug in through a small [provider protocol](ARCHITECTURE.md).
-- **Sorted by urgency.** 🟡 working or waiting · 🟢 finished and unread · 🔵 seen · ⚪ older. Three counters in the menu bar answer “does anything need me?” without opening anything.
+- **Sorted by urgency.** 🟡 working or waiting · 🟢 finished and unread · 🔵 seen · ○ older · (?) unknown. Three counters in the menu bar answer “does anything need me?” without opening anything.
 - **Straight to the session.** A click opens the editor thread or raises the terminal that owns it; terminal sessions are marked `❯` and can be resumed.
 - **Small marks, fewer window switches.** `❓` permission prompt, `🤖×N` subagents, `⚠ 88%` context nearly full, `ⓦ` linked worktree, `⎇` two sessions in one checkout.
 - **Banners and voice.** A spoken summary when a turn finishes, a reminder until you answer a prompt or read a result, quiet hours and pauses for the evening.
@@ -72,6 +72,8 @@ To preview the menu with a temporary database: `AGENTS_BAR_HOME="$(mktemp -d)" .
 ## Using the menu
 
 Open a session's submenu to mark a finished turn as read, hide it until its next activity, bookmark it or give it a tag. **Session** holds file and ID actions; Claude sessions also offer a spoken recap and confirmed deletion. Project, branch, model and context rows appear when the source reports them.
+
+**Show provider** uses model logos on Hooch Code rows even when Hooch is the only source. The submenu keeps the application, agent and model information. A model without a recognized family uses the Hooch logo. The monochrome model icons come from `@lobehub/icons-static-svg` 1.107.0 ([MIT license](providers/hooch/logos/LICENSE)).
 
 **Grouping** can fold Hooch workers into the parent submenu, show an inline tree or keep the list flat. Native Claude Code and Codex workers appear as status details in the owning session submenu when hooks or rollout metadata identify them. They have no independent chat actions.
 

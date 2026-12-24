@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 — 2026-12-24
+
+Recognize Hooch Code models directly in the menu, including worker sessions and single-source menus. The Hooch jar remains in the source details and identifies unknown models. A hollow circle marks older sessions. A question mark indicates missing status information.
+
 ## 1.3.1 — 2026-12-24
 
 Within each status, newer turns now appear first using the same clock as the displayed age. Streamed text, metadata writes and ordinary worker updates no longer move an older active conversation above a newer one. Requests for input keep their priority.

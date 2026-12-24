@@ -13,7 +13,7 @@ from .state import completion_id
 
 
 ENTRY = ROOT / "agents-bar.5s.py"
-ICONS = ("🟡", "🟢", "🔵", "⚪")
+ICONS = ("🟡", "🟢", "🔵", "○")
 TAGS = ("red", "orange", "yellow", "green", "blue", "purple", "white")
 
 
@@ -64,7 +64,8 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
     from .footer import footer_lines
     from .services import effective_options
 
-    config = dict(config, grouping=effective_options(config, prefs)["grouping"])
+    show_provider = prefs.get("show_provider", str(int(config.get("show_provider", True)))) == "1"
+    config = dict(config, grouping=effective_options(config, prefs)["grouping"], show_provider=show_provider)
     items = []
     bookmarks = []
     for token, row in rows.items():
@@ -95,7 +96,6 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
     compact = prefs.get("compact", str(int(config["compact"]))) == "1"
     title = presentation.menubar_title({g: counts[g.order] for g in core.RenderGroup}, compact, active_workers)
     lines = [title, "---"]
-    show_provider = prefs.get("show_provider", str(int(config.get("show_provider", True)))) == "1"
     logos = show_provider and len({i[2]["key"]["provider_id"] for i in items + bookmarks}) > 1
     cwd_counts = Counter(os.path.normpath(i[2]["cwd"]) for i in items if i[0] == 0 and i[2].get("cwd"))
     collisions = {cwd for cwd, count in cwd_counts.items() if count > 1}

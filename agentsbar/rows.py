@@ -6,6 +6,7 @@ import os
 
 from .runtime import core, render
 from .families import summary
+from .model_icons import model_icon
 from .i18n import lang, t
 from .menu import ICONS, TAGS, action_params, clean, quoted
 from .notification_icons import menu_image
@@ -16,7 +17,7 @@ WORKING, WAITING = core._ANSI_WORKING, core._ANSI_WAITING
 FRESH, ACK, STALE = core._ANSI_FRESH, core._ANSI_ACK, core._ANSI_STALE
 DIM, WORKTREE = core._ANSI_DIM, core._ANSI_FRESH_BAR
 COLORS = tuple(group.color for group in core.RenderGroup)
-DOTS = ("#ffcc00", "#34c759", "#0a84ff", "#f2f2f2")
+DOTS = ("#ffcc00", "#34c759", "#0a84ff", "old")
 NAVIGATION = ("open", "raise_terminal", "resume_terminal")
 PASSIVE_ACTIONS = {"copy", "provider-remind", "provider-reveal_file", "provider-reveal_folder",
                    "provider-reveal_project", "folder-cwd", "folder-project"}
@@ -234,9 +235,16 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     extra = tuple(map(str, config.get("extra_providers", ())))
     logo = menu_image(key["provider_id"], client_of(row), extra)
     image = ""
-    if logos and logo and not config.get("text_badges"):
-        image = logo if bookmarked_view else menu_image(key["provider_id"], client_of(row), extra, DOTS[rank])
-    markers = [] if bookmarked_view or image else [ICONS[rank]]
+    hooch = key["provider_id"] == "hooch" and config.get("show_provider", True)
+    unknown = row["phase"] == "unknown" or row.get("unavailable")
+    if (logos or hooch) and not config.get("text_badges"):
+        dot = "" if bookmarked_view else ("unknown" if unknown else DOTS[rank])
+        vendor = model_icon(row.get("model")) if hooch else None
+        if vendor:
+            image = menu_image("hooch", client_of(row), extra, dot, vendor)
+        if not image and logo:
+            image = logo if bookmarked_view else menu_image(key["provider_id"], client_of(row), extra, dot)
+    markers = [] if bookmarked_view or image else ["(?)" if unknown else ICONS[rank]]
     if row.get("client") == "terminal":
         markers.append(STALE + "❯" + RESET)
     if mark.get("tag") in core.TAG_GLYPH:

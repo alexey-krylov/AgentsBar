@@ -111,6 +111,10 @@ def menu_sources(owner, config, client="", home=None):
 
 
 def _drawn(owner, variant, source, color, tint=""):
+    shape = color if color in ("old", "unknown") else ""
+    if shape:
+        color = "#aaaaaf" if variant == "-dark" else "#66666b"
+        variant += "-" + shape
     stat, script = source.stat(), DRAW.stat()
     # The drawing script is part of the key, so changing the layout redraws every cached image.
     key = f"{source}\0{stat.st_mtime_ns}\0{stat.st_size}\0{script.st_mtime_ns}\0{script.st_size}"
@@ -121,7 +125,7 @@ def _drawn(owner, variant, source, color, tint=""):
     if not target.is_file():
         cache.mkdir(parents=True, exist_ok=True)
         partial = cache / f".{prefix}{digest}.{os.getpid()}.png"
-        subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", str(DRAW), str(source), str(partial), color, tint],
+        subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", str(DRAW), str(source), str(partial), color, tint, shape],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=True)
         os.replace(partial, target)
         for stale in cache.glob(prefix + "*.png"):
@@ -143,7 +147,7 @@ def dark_appearance():
 
 
 @lru_cache(maxsize=None)
-def menu_image(owner, client="", extra_providers=(), color=""):
+def menu_image(owner, client="", extra_providers=(), color="", vendor=None):
     """SwiftBar `image=` value: the provider logo at 16 pt (2x density), optionally after a status dot.
 
     Drawn once by AppKit through JXA and cached on disk; a tick only reads the cached files.
@@ -151,7 +155,14 @@ def menu_image(owner, client="", extra_providers=(), color=""):
     swaps the two halves of its own `light,dark` image form.
     """
     try:
-        sources, template = menu_sources(owner, {"extra_providers": extra_providers}, client)
+        if owner == "hooch" and vendor:
+            from .model_icons import FAMILIES
+            if vendor not in FAMILIES:
+                return ""
+            sources, template = [BUNDLED / "hooch" / "logos" / (vendor + ".svg")], True
+            owner += "-" + vendor
+        else:
+            sources, template = menu_sources(owner, {"extra_providers": extra_providers}, client)
         if not sources:
             return ""
         dark = dark_appearance()

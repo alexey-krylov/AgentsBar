@@ -38,10 +38,25 @@ function run(argv) {
         const fill = rgb(color);
         const dot = $.NSBezierPath.bezierPathWithOvalInRect($.NSMakeRect(1.5, 1.5, 13, 13));
         fill.setFill;
-        dot.fill;
-        $.NSColor.colorWithSRGBRedGreenBlueAlpha(0, 0, 0, 0.18).setStroke;
-        dot.setLineWidth(0.5);
-        dot.stroke;
+        if (argv[4]) {
+            fill.setStroke;
+            dot.setLineWidth(1.2);
+            dot.stroke;
+            if (argv[4] === "unknown") {
+                const hook = $.NSBezierPath.bezierPath;
+                hook.moveToPoint($.NSMakePoint(5.9, 9.8));
+                hook.curveToPointControlPoint1ControlPoint2($.NSMakePoint(10, 9.8), $.NSMakePoint(6, 12.5), $.NSMakePoint(10, 12.5));
+                hook.curveToPointControlPoint1ControlPoint2($.NSMakePoint(8, 6.7), $.NSMakePoint(10, 8.3), $.NSMakePoint(8, 8.5));
+                hook.setLineWidth(1.4);
+                hook.stroke;
+                $.NSBezierPath.bezierPathWithOvalInRect($.NSMakeRect(7.2, 4, 1.6, 1.6)).fill;
+            }
+        } else {
+            dot.fill;
+            $.NSColor.colorWithSRGBRedGreenBlueAlpha(0, 0, 0, 0.18).setStroke;
+            dot.setLineWidth(0.5);
+            dot.stroke;
+        }
     }
     source.drawInRectFromRectOperationFraction($.NSMakeRect(color ? 17.5 : 2.5, 2.5, 11, 11), $.NSZeroRect, $.NSCompositingOperationSourceOver, 1);
     $.NSGraphicsContext.restoreGraphicsState;
