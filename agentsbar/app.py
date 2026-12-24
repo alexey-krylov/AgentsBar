@@ -37,6 +37,12 @@ def settings(directory):
         raise ValueError("provider_timeout must be between zero and five seconds")
     if not isinstance(config["providers"], dict) or not isinstance(config["extra_providers"], list):
         raise ValueError("Invalid provider configuration")
+    hooch = config["providers"].get("hooch", {})
+    if not isinstance(hooch, dict):
+        raise ValueError("Invalid Hooch provider configuration")
+    for option in ("speak_workers", "speak_queued_turns", "collapse_finished", "separate_worker_count"):
+        if option in hooch and type(hooch[option]) is not bool:
+            raise ValueError("Invalid providers.hooch." + option)
     return config
 
 

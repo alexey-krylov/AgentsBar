@@ -208,7 +208,7 @@ def client_of(row):
     return client if isinstance(client, str) and client else row.get("client") or ""
 
 
-def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False, logos=False):
+def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False, logos=False, branch=""):
     rank, token, row, mark = item
     key = row["key"]
     provider = providers.get(key["provider_id"])
@@ -234,6 +234,10 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     title = shorten(clean(row.get("title") or key["native_id"]), max(1, int(title_max)))
     if group:
         title = STALE + render._shorten_group(group) + " · " + RESET + title
+    if row.get("is_worker") and not branch:
+        markers.append("↳")
+    if branch and row.get("executor"):
+        title = STALE + clean(row["executor"]) + " · " + RESET + title
     markers.append(title)
     segments = [" ".join(markers)]
     if row.get("is_worktree"):
@@ -250,7 +254,7 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     if status:
         segments.append(status)
     lines = []
-    text = " · ".join(segments)
+    text = branch + " · ".join(segments)
     style = "font=Menlo ansi=true"
     if image:
         # A fixed-size image keeps glyph widths from shifting titles; explicit size stops SwiftBar shrinking it.

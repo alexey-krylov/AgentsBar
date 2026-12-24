@@ -48,3 +48,23 @@ In the editor's user settings, add this entry to `hooch.hooks`. Use the absolute
 In Agents Bar's config.json, add `"turn_end_stores": ["vscodium-default"]` inside `providers.hooch`. Use the same store ID in both places (VS Code defaults to `vscode-default`). Each successful turn, including queued turns, now goes through the usual notification channels, quiet hours and duration threshold. The hook uses lastLine for spoken summaries. The menu still tracks status, waiting and unread reminders from snapshots. Completion polling stays on for other stores.
 
 Remove the store ID to restore polling. Remove the editor hook before uninstalling Agents Bar.
+
+## Worker sessions
+
+Delegated sessions appear below their parent. A request for input brings the whole family to the top. Each row opens its own conversation. Workers with no visible parent remain accessible. The menu bar shows active workers separately with ↳. In-process tools remain part of the original session.
+
+These optional booleans go inside `providers.hooch` in config.json. The example shows the defaults.
+
+```json
+{
+  "speak_workers": false,
+  "speak_queued_turns": false,
+  "collapse_finished": false,
+  "separate_worker_count": true
+}
+```
+
+- `speak_workers` enables speech on worker completion and idle reminders. Requests for input, banners and sounds keep their usual settings.
+- `speak_queued_turns` enables speech when an unpaused message is waiting. Detecting these replies requires the TurnEnd hook above and Hooch Code 1.11.1 or later. Older hooks can still identify workers from session metadata.
+- `collapse_finished` moves the children of an inactive family into the parent's submenu.
+- Turn off `separate_worker_count` to count workers with other sessions.

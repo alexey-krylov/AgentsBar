@@ -43,3 +43,32 @@ class TurnEndTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             hooch_turn_end(self.state, self.config, self.store, dict(self.event, event="Stop"), 100)
         notify.assert_not_called()
+
+    @patch("agentsbar.services.spawn")
+    @patch("agentsbar.services.channels", side_effect=lambda *args: {"voice"})
+    def test_only_final_main_reply_is_spoken_by_default(self, channels, spawn):
+        def complete(**fields):
+            hooch_turn_end(self.state, self.config, self.store, dict(self.event, isWorker=False) | fields, 100)
+
+        complete(isWorker=True, parentSessionId="parent")
+        complete(isWorker=True, parentSessionId=None)
+        complete(hasQueuedTurn=True)
+        spawn.assert_not_called()
+        complete(hasQueuedTurn=False)
+        spawn.assert_called_once()
+        self.assertIn("checks passed", spawn.call_args.args[0][-1])
+        self.config["providers"]["hooch"].update(speak_workers=True, speak_queued_turns=True)
+        complete(isWorker=True)
+        complete(hasQueuedTurn=True)
+        self.assertEqual(spawn.call_count, 3)
+
+    @patch("agentsbar.services.spawn")
+    @patch("agentsbar.services.channels", side_effect=lambda *args: {"voice"})
+    def test_worker_still_requests_attention(self, channels, spawn):
+        from agentsbar.services import notification
+        row = dict(key=dict(provider_id="hooch", native_id="job"), is_worker=True)
+        for kind in ("stop", "idle"):
+            notification(self.state, "token", row, kind, self.config, {}, 100)
+        spawn.assert_not_called()
+        notification(self.state, "token", row, "wait", self.config, {}, 100)
+        spawn.assert_called_once()

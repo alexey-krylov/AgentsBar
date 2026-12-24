@@ -31,7 +31,7 @@ Run a few agents at once and the one that needs you is never the window in front
 - **Bookmarks, tags, quotas.** Pin or colour-tag sessions; see Claude, Codex and Kimi quota windows and today's activity under **Stats**.
 - **Local and light.** Reads the agents' own files on disk; no daemon, no API calls for session state, Python standard library only.
 
-For Hooch Code, [connect TurnEnd](providers/hooch/README.md#completion-notifications-from-hooch-code-179-or-later) to hear summaries even when another turn starts immediately.
+For Hooch Code, [connect TurnEnd](providers/hooch/README.md#completion-notifications-from-hooch-code-179-or-later) to speak the final reply after the queue drains. [Worker sessions](providers/hooch/README.md#worker-sessions) appear under their parent.
 
 ## Install
 

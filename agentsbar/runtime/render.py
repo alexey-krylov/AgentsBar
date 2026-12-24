@@ -74,7 +74,7 @@ _COMPACT_ANSI: dict[RenderGroup, str] = {
 }
 
 
-def menubar_title(counts: dict[RenderGroup, int], compact: bool) -> str:
+def menubar_title(counts: dict[RenderGroup, int], compact: bool, active_workers: int = 0) -> str:
     """Emit the menu-bar title line: icon plus coloured counters.
 
     Counters are omitted when zero so the bar doesn't carry empty labels.
@@ -91,6 +91,8 @@ def menubar_title(counts: dict[RenderGroup, int], compact: bool) -> str:
             n = counts.get(group, 0)
             if n:
                 parts.append(f"{_COMPACT_ANSI[group]}●{_ANSI_RESET}{n}")
+        if active_workers:
+            parts.append(f"↳{active_workers}")
         if parts:
             return f"{' '.join(parts)} | ansi=true"
         return "● | color=#888888"
@@ -100,6 +102,8 @@ def menubar_title(counts: dict[RenderGroup, int], compact: bool) -> str:
         n = counts.get(group, 0)
         if n:
             counter_parts.append(f"{group.icon}{n}")
+    if active_workers:
+        counter_parts.append(f"↳{active_workers}")
     icon_param, icon_glyph = _menubar_icon_pieces()
     if counter_parts:
         title = f"{icon_glyph} {' '.join(counter_parts)}".strip()

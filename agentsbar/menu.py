@@ -7,6 +7,7 @@ import unicodedata
 from .runtime import core, render as presentation
 from .i18n import t, lang
 
+from .families import families
 from .protocol import ROOT
 from .state import completion_id
 
@@ -78,9 +79,16 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
         if shown and (not config.get("hide_archived_sessions", True) or not row.get("archived") or mark.get("tag") or mark.get("bookmarked")):
             items.append(item)
     items.sort(key=lambda item: (item[0], -(item[2].get("last_activity_at") or 0), item[1]))
-    counts = Counter(i[0] for i in items)
+    options = config.get("providers", {}).get("hooch", {})
+    separate = options.get("separate_worker_count", True)
+
+    def worker(item):
+        return separate and item[2]["key"]["provider_id"] == "hooch" and item[2].get("is_worker")
+
+    counts = Counter(i[0] for i in items if not worker(i))
+    active_workers = sum(1 for i in items if i[0] == 0 and worker(i))
     compact = prefs.get("compact", str(int(config["compact"]))) == "1"
-    title = presentation.menubar_title({g: counts[g.order] for g in core.RenderGroup}, compact)
+    title = presentation.menubar_title({g: counts[g.order] for g in core.RenderGroup}, compact, active_workers)
     lines = [title, "---"]
     show_provider = prefs.get("show_provider", str(int(config.get("show_provider", True)))) == "1"
     logos = show_provider and len({i[2]["key"]["provider_id"] for i in items + bookmarks}) > 1
@@ -92,11 +100,16 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
 
     def flat(members):
         previous = None
-        for item in members:
-            if previous is not None and previous != item[0]:
+        for rank, tree in families(members):
+            if previous is not None and previous != rank:
                 lines.append("---")
-            lines.extend(session_lines(item, "", providers, config, collisions, now, logos=logos))
-            previous = item[0]
+            root = tree[0][0][2]
+            fold = (root["key"]["provider_id"] == "hooch" and rank > 0
+                    and options.get("collapse_finished", False))
+            for item, branch in tree:
+                indent = "--" if fold and branch else ""
+                lines.extend(session_lines(item, indent, providers, config, collisions, now, logos=logos, branch=branch))
+            previous = rank
 
     if config["grouping"] == "submenu":
         groups = {}

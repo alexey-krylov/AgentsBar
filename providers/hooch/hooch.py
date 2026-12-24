@@ -222,6 +222,10 @@ def session(store_id, client, path, meta, live, request, db):
         "transcript_path": str(path.with_name("transcript.json")),
         "actions": ["reveal_folder"],
     }
+    delegation = meta.get("delegatedFrom")
+    row["is_worker"] = isinstance(delegation, dict)
+    if row["is_worker"] and isinstance(delegation.get("by"), str):
+        row["parent_native_id"] = delegation["by"]
     if not isinstance(row["title"], str):
         raise ValueError("Invalid Hooch title")
     if live and live["phase"]:
@@ -329,10 +333,17 @@ def scan(request):
         for store_id, store in stores(request).items():
             rows, incomplete = read_store(store_id, store, request, db)
             partial |= incomplete
+            visible = set()
             for row, _, _ in rows.values():
                 activity = row["last_activity_at"]
                 if row["phase"] in ("working", "waiting") or (activity or 0) >= request["since"]:
-                    sessions.append(row)
+                    # Keep older ancestors reachable when a worker outlives its caller.
+                    current = row["key"]["native_id"]
+                    while current in rows and current not in visible:
+                        visible.add(current)
+                        ancestor = rows[current][0]
+                        sessions.append(ancestor)
+                        current = ancestor.get("parent_native_id")
     return {"sessions": sessions, "partial": partial}
 
 

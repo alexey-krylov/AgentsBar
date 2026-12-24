@@ -260,7 +260,7 @@ def uses_turn_end(config, key):
 
 
 def hooch_turn_end(state, config, store_id, payload, now):
-    from providers.hooch.hooch import stores
+    from providers.hooch.hooch import lookup, stores
 
     if payload["event"] != "TurnEnd":
         raise ValueError("Expected Hooch TurnEnd")
@@ -273,7 +273,16 @@ def hooch_turn_end(state, config, store_id, payload, now):
     if type(duration) is not int or duration < 0 or not isinstance(payload["lastLine"], str):
         raise ValueError("Invalid Hooch turn details")
     cached = state.snapshot(token) or {}
-    row = dict(key=key, client=client, title=payload.get("sessionTitle") or cached.get("title"),
+    worker = payload.get("isWorker")
+    if worker is None:
+        # Older Hooch versions omit delegation. A short job can end before the first scan.
+        worker = cached.get("is_worker")
+        if worker is None:
+            request = dict(config=config["providers"]["hooch"], now=now, since=now, op="lookup")
+            match, = lookup(dict(request, keys=[key]))["results"]
+            worker = match.get("session", {}).get("is_worker", False)
+    row = dict(key=key, client=client, is_worker=worker is True,
+               has_queued_turn=payload.get("hasQueuedTurn") is True, title=payload.get("sessionTitle") or cached.get("title"),
                cwd=payload.get("cwd"), actions=cached.get("actions", []),
                reply_tail=payload["lastLine"], turn_duration_sec=duration / 1000)
     prefs = dict(state.db.execute("SELECT name,value FROM preferences"))
@@ -297,7 +306,8 @@ def notification_details(row, config):
                     break
                 if reply is None and message.get("kind") == "assistant":
                     texts = [b["text"] for b in message.get("blocks", [])
-                             if b.get("type") == "text" and isinstance(b.get("text"), str) and b["text"].strip()]
+                             if b.get("type") == "text" and not b.get("parentCallId")
+                             and isinstance(b.get("text"), str) and b["text"].strip()]
                     reply = texts[-1] if texts else ""
         except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             pass
@@ -312,6 +322,11 @@ def notification(state, token, row, kind, config, prefs, now):
     if kind in ("stop", "wait") and config.get("notify_on_" + kind, True) is False:
         return
     permitted = channels(config, prefs, now)
+    if row["key"]["provider_id"] == "hooch" and kind in ("stop", "idle"):
+        options = config.get("providers", {}).get("hooch", {})
+        if ((row.get("is_worker") and not options.get("speak_workers", False)) or
+                (row.get("has_queued_turn") and not options.get("speak_queued_turns", False))):
+            permitted.discard("voice")
     if not permitted:
         return
     if row["key"]["provider_id"] == "claude" and claude_notification(state, row, kind, config, prefs):

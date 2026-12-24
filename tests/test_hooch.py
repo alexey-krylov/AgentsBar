@@ -36,6 +36,23 @@ class HoochTests(unittest.TestCase):
                 "sessions": [{"id": "session-a", "phase": "waiting", "event_at": 70, "turn_id": "turn-1"}]}
         (directory / "window-one.json").write_text(json.dumps(dict(data, **changes)))
 
+    def test_worker_brings_old_parent_and_legacy_hook_can_resolve_before_scan(self):
+        path = self.write_meta("project", delegatedFrom={"by": "parent"})
+        parent = path.parents[1] / "parent" / "meta.json"
+        parent.parent.mkdir()
+        parent.write_text(json.dumps(dict(id="parent", schemaVersion=2, lastActivityAt=1)))
+        state = State(self.root.parent / "panel")
+        self.addCleanup(state.db.close)
+        config = {"providers": {"hooch": dict(self.request["config"], turn_end_stores=["test"])}}
+        event = dict(event="TurnEnd", sessionId="session-a", lastLine="done", durationMs=45000)
+        with patch.object(services, "channels", return_value={"voice"}), patch.object(services, "spawn") as spawn:
+            services.hooch_turn_end(state, config, "test", event, 120)
+            spawn.assert_not_called()
+        rows = {r["key"]["native_id"]: r for r in hooch.scan(self.request)["sessions"]}
+        self.assertEqual(rows["session-a"]["parent_native_id"], "parent")
+        self.assertTrue(rows["session-a"]["is_worker"])
+        self.assertFalse(rows["parent"]["is_worker"])
+
     def test_local_chat_follows_move_preserving_key_and_revalidating_reveal(self):
         old = self.write_meta("_chats", chat={"folder": "/tmp/local-chat"}, agent={"name": "Pi", "model": "qwen3"})
         row, = hooch.scan(self.request)["sessions"]
@@ -89,7 +106,8 @@ class HoochTests(unittest.TestCase):
             path.with_name("transcript.json").write_text(json.dumps({"sessionId": "session-a", "messages": [
                 {"kind": "user", "id": "u", "createdAt": "1970-01-01T00:01:40.700Z"},
                 {"kind": "assistant", "id": "a", "finish": "stop", "blocks": [
-                    {"type": "text", "text": "*-- Review - Checked the project*"}]}]}))
+                    {"type": "text", "text": "*-- Review - Checked the project*"},
+                    {"type": "text", "parentCallId": "nested", "text": "*-- Worker - still running*"}]}]}))
             self.assertEqual(tick(132), "idle")
             tick(137)
             spawn.assert_called_once()

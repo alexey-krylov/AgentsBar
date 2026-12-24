@@ -66,6 +66,10 @@ def snapshot(raw, owner):
     for field in ("cwd", "client", "model", "group", "executor", "project_dir", "git_branch", "last_tool_use"):
         if row.get(field) is not None and not isinstance(row[field], str):
             raise ValueError("Invalid " + field)
+    if "is_worker" in row and type(row["is_worker"]) is not bool:
+        raise ValueError("Invalid worker flag")
+    if row.get("parent_native_id") is not None:
+        key_parts(dict(row["key"], native_id=row["parent_native_id"]))
     if "subagents" in row and (type(row["subagents"]) is not int or row["subagents"] < 0):
         raise ValueError("Invalid subagent count")
     if row.get("group_order") is not None and type(row["group_order"]) is not int:

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Hooch workers appear under their parent. Completed workers and intermediate queued replies are silent by default. [Configure the menu and speech](providers/hooch/README.md#worker-sessions).
+
 ## 1.2.0 — 2026-12-23
 
 Hooch Code can now [notify Agents Bar directly](providers/hooch/README.md) after each successful turn. Queued replies keep their own spoken summaries. Enable the TurnEnd hook per editor profile to replace completion polling without duplicate announcements.
