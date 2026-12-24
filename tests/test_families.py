@@ -14,11 +14,11 @@ def session(name, parent=None, phase="working", store="default"):
 
 
 class FamilyTest(unittest.TestCase):
-    def menu(self, *sessions, compact=False, mode="inline", **options):
+    def menu(self, *sessions, compact=False, mode="inline", now=100, **options):
         config = dict(DEFAULTS, compact=compact, providers={"hooch": options, "claude": {"enabled": False}})
         rows = dict(sessions)
         with patch("agentsbar.footer.footer_lines", return_value=[]), patch("agentsbar.rows.menu_image", return_value=""):
-            lines, items = render(rows, set(rows), {}, {}, config, 100, {"grouping": mode}, [], [])
+            lines, items = render(rows, set(rows), {}, {}, config, now, {"grouping": mode}, [], [])
         self.assertEqual(len(items), len(rows))
         return lines[0], [line for line in lines if "param2=provider-open " in line and "font=Menlo" in line]
 
@@ -92,3 +92,32 @@ class FamilyTest(unittest.TestCase):
                 detail, = [line for line in lines if title in line]
                 self.assertTrue(detail.startswith("--"))
                 self.assertNotIn("shell=", detail)
+
+    def test_streaming_activity_cannot_reorder_turns_in_any_mode(self):
+        older = session("GLM")
+        newer = session("3725")
+        older[1].update(state_since=640, last_activity_at=999)
+        newer[1].update(state_since=995, last_activity_at=995)
+        for mode in ("flat", "inline", "submenu"):
+            for tick in (990, 999, 1000):
+                older[1]["last_activity_at"] = tick
+                _, lines = self.menu(older, newer, mode=mode, now=1000)
+                self.assertIn("3725", lines[0])
+
+    def test_newest_completion_precedes_later_metadata_writes(self):
+        older = session("Old", phase="idle")
+        newer = session("New", phase="idle")
+        older[1].update(completed_at=40, last_activity_at=99)
+        newer[1].update(completed_at=95, last_activity_at=95)
+        _, lines = self.menu(older, newer)
+        self.assertIn("New", lines[0])
+        from agentsbar.rows import status_age
+        self.assertEqual(status_age(older[1], {}, 100), 60)
+
+    def test_busy_child_does_not_move_an_already_active_parent(self):
+        older, newer, child = session("Old"), session("New"), session("Child", "Old")
+        older[1].update(state_since=40, last_activity_at=40)
+        newer[1].update(state_since=95, last_activity_at=95)
+        child[1].update(state_since=99, last_activity_at=99)
+        _, lines = self.menu(older, newer, child, mode="submenu")
+        self.assertIn("New", lines[0])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 — 2026-12-24
+
+Within each status, newer turns now appear first using the same clock as the displayed age. Streamed text, metadata writes and ordinary worker updates no longer move an older active conversation above a newer one. Requests for input keep their priority.
+
 ## 1.3.0 — 2026-12-24
 
 Grouping now folds Hooch workers under their parent in submenu mode. Claude Code and Codex show native worker details in the owning chat menu. Completed workers and intermediate queued replies are silent by default. [Configure the menu and speech](providers/hooch/README.md#worker-sessions).

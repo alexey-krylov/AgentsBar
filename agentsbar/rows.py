@@ -80,6 +80,26 @@ def unavailable_label(row):
     return t(UNAVAILABLE.get(reason, "row.unavailable") if isinstance(reason, str) else "row.unavailable")
 
 
+def status_age(row, mark, now):
+    """Use one clock for the visible age and ordering within a status."""
+    if row["phase"] in ("working", "waiting"):
+        since = number(row.get("state_since"))
+        if since is None:
+            duration = number(row.get("state_duration_sec"))
+            if duration is not None:
+                return duration
+            since = number(row.get("event_at"))
+    else:
+        since = number(row.get("completed_at"))
+    if since is None:
+        since = number(row.get("last_activity_at"))
+    if row["phase"] == "idle":
+        times = [value for value in (since, number(mark.get("ack")), number(row.get("acknowledged_at")))
+                 if value is not None and value > 0]
+        since = max(times, default=since)
+    return now - since if since is not None else None
+
+
 def right_label(row, rank, now, mark, bookmarked_view):
     if bookmarked_view:
         pinned = number(mark.get("bookmarked_at"))
@@ -90,20 +110,9 @@ def right_label(row, rank, now, mark, bookmarked_view):
     if phase == "unknown":
         return STALE + t("row.unknown") + RESET
     active = phase in ("working", "waiting")
-    duration = number(row.get("state_duration_sec")) if active else None
+    duration = status_age(row, mark, now)
     if duration is None:
-        since = number(row.get("state_since")) if active else None
-        if active and since is None:
-            since = number(row.get("event_at"))
-        if since is None:
-            since = number(row.get("last_activity_at"))
-        if not active:
-            anchors = [value for value in (since, number(mark.get("ack")), number(row.get("acknowledged_at")))
-                       if value is not None and value > 0]
-            since = max(anchors) if anchors else since
-        if since is None:
-            return STALE + t("row.unknown") + RESET
-        duration = now - since
+        return STALE + t("row.unknown") + RESET
     label = age(duration)
     if phase == "waiting":
         return WAITING + t("label.blocked", duration=label) + RESET

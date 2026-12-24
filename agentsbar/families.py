@@ -43,7 +43,8 @@ def families(items):
                 stack.append((child, prefix, "└─ " if i == 0 else "├─ "))
         rank = min(item[0] for item, _ in tree)
         waiting = len(tree) > 1 and any(item[2]["phase"] == "waiting" for item, _ in tree)
-        position = min(positions[item[1]] for item, _ in tree)
+        # Promote a family for a higher priority child, not for routine worker activity.
+        position = positions[root[1]] if root[0] == rank else min(positions[item[1]] for item, _ in tree)
         groups.append(((rank, not waiting, position), tree))
     return [(key[0], tree) for key, tree in sorted(groups, key=lambda group: group[0])]
 

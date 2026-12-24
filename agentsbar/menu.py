@@ -60,7 +60,7 @@ def group(row, mark, now, config):
 
 
 def render(rows, recent, marks, providers, config, now, prefs, errors, source_info):
-    from .rows import session_lines
+    from .rows import session_lines, status_age
     from .footer import footer_lines
     from .services import effective_options
 
@@ -78,7 +78,12 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
         shown = token in recent and (not cutoff or (row.get("last_activity_at") or 0) > cutoff)
         if shown and (not config.get("hide_archived_sessions", True) or not row.get("archived") or mark.get("tag") or mark.get("bookmarked")):
             items.append(item)
-    items.sort(key=lambda item: (item[0], -(item[2].get("last_activity_at") or 0), item[1]))
+    def order(item):
+        rank, token, row, mark = item
+        elapsed = status_age(row, mark, now)
+        return rank, elapsed if elapsed is not None else float("inf"), token
+
+    items.sort(key=order)
     options = config.get("providers", {}).get("hooch", {})
     separate = options.get("separate_worker_count", True)
 
