@@ -66,6 +66,7 @@
   "stats.top_projects": "Dự án hàng đầu:",
   "stats.models": "Mô hình:",
   "stats.subagents": "Tác nhân con hôm nay: {n}",
+  "row.workers": "Tác nhân phụ · {n}",
   "row.subagent_badge": "🤖×{n}",
   "menu.notifications": "Thông báo",
   "quiet.status_off": "Giờ yên tĩnh: tắt",

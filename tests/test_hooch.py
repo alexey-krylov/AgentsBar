@@ -36,6 +36,16 @@ class HoochTests(unittest.TestCase):
                 "sessions": [{"id": "session-a", "phase": "waiting", "event_at": 70, "turn_id": "turn-1"}]}
         (directory / "window-one.json").write_text(json.dumps(dict(data, **changes)))
 
+    def test_workspace_group_order_and_missing_layout(self):
+        path = self.write_meta("project", groupId="g")
+        layout = path.parents[2] / "layout.json"
+        layout.write_text(json.dumps(dict(schemaVersion=2, groups=[dict(id="g", name="Design", order=3)])))
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertEqual((row["group"], row["group_order"], row["group_id"]), ("Design", 3, "project/g"))
+        layout.unlink()
+        row, = hooch.scan(self.request)["sessions"]
+        self.assertNotIn("group", row)
+
     def test_worker_brings_old_parent_and_legacy_hook_can_resolve_before_scan(self):
         path = self.write_meta("project", delegatedFrom={"by": "parent"})
         parent = path.parents[1] / "parent" / "meta.json"

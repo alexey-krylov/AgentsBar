@@ -94,6 +94,7 @@ class ClaudeProviderTests(unittest.TestCase):
         (self.store / "agent-state.subagents.tsv").write_text(f"a\tb\tExplore\tworking\t{NOW-5}\t{NOW-1}\n")
         row = self.wire()["sessions"][0]
         self.assertEqual((row["phase"],row["subagents"]), ("working",1))
+        self.assertEqual(row["worker_details"], [dict(title="Explore · b", phase="working")])
         self.assertNotIn("completed_at", row)
         self.assertNotIn("resume_terminal", row["actions"])
         (self.store / "agent-state.subagents.tsv").unlink()

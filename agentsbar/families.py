@@ -46,3 +46,16 @@ def families(items):
         position = min(positions[item[1]] for item, _ in tree)
         groups.append(((rank, not waiting, position), tree))
     return [(key[0], tree) for key, tree in sorted(groups, key=lambda group: group[0])]
+
+
+def summary(rows):
+    """Count running, waiting and failed descendants independently of the parent's status."""
+    active = sum(row["phase"] in ("working", "waiting") for row in rows)
+    waiting = sum(row["phase"] == "waiting" for row in rows)
+    failed = sum(row.get("failed") is True for row in rows)
+    label = f"↳{active}/{len(rows)}" if active else f"↳{len(rows)}"
+    if waiting:
+        label += f" ❓{waiting}"
+    if failed:
+        label += f" ⚠{failed}"
+    return label

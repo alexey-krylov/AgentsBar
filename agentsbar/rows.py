@@ -5,6 +5,7 @@ import math
 import os
 
 from .runtime import core, render
+from .families import summary
 from .i18n import lang, t
 from .menu import ICONS, TAGS, action_params, clean, quoted
 from .notification_icons import menu_image
@@ -208,7 +209,8 @@ def client_of(row):
     return client if isinstance(client, str) and client else row.get("client") or ""
 
 
-def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False, logos=False, branch=""):
+def session_lines(item, indent, providers, config, collisions, now, bookmarked_view=False, logos=False, branch="",
+                  descendants=(), child_lines=()):
     rank, token, row, mark = item
     key = row["key"]
     provider = providers.get(key["provider_id"])
@@ -236,7 +238,7 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
         title = STALE + render._shorten_group(group) + " · " + RESET + title
     if row.get("is_worker") and not branch:
         markers.append("↳")
-    if branch and row.get("executor"):
+    if (branch or row.get("is_worker")) and row.get("executor"):
         title = STALE + clean(row["executor"]) + " · " + RESET + title
     markers.append(title)
     segments = [" ".join(markers)]
@@ -244,7 +246,11 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
         segments.append((WAITING if collision else WORKTREE) + "ⓦ" + RESET)
     elif collision:
         segments.append(WAITING + "⎇" + RESET)
-    if row.get("subagents"):
+    native = row.get("worker_details", [])
+    workers = [*descendants, *native]
+    if workers:
+        segments.append(summary(workers))
+    elif row.get("subagents"):
         segments.append(t("row.subagent_badge", n=row["subagents"]))
     if row["phase"] == "waiting" and not bookmarked_view:
         segments.append("❓")
@@ -270,6 +276,15 @@ def session_lines(item, indent, providers, config, collisions, now, bookmarked_v
     leaf(lines, indent, text, "", "provider-" + primary if primary else "", token, style)
 
     prefix = indent + "--"
+    if workers:
+        if primary:
+            leaf(lines, prefix, t(ACTION_LABELS[primary]), "arrow.up.forward", "provider-" + primary, token)
+        passive(lines, prefix, t("row.workers", n=len(workers)), "person.2")
+        lines.extend(child_lines)
+        for worker in sorted(native, key=lambda w: w["phase"] != "working"):
+            icon = {"working": "circle.fill", "idle": "checkmark.circle"}.get(worker["phase"], "questionmark.circle")
+            passive(lines, prefix, shorten(clean(worker["title"]), int(title_max)), icon)
+        lines.append(prefix + "---")
     session_actions(lines, prefix, token, row, mark, rank, primary)
     client = client_of(row)
     source = " · ".join(clean(v) for v in (name, CLIENT_NAMES.get(client, client), row.get("executor")) if v)

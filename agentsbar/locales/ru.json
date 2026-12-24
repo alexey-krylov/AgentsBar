@@ -66,6 +66,7 @@
   "stats.top_projects": "Самые активные проекты:",
   "stats.models": "Модели:",
   "stats.subagents": "Субагентов за сегодня: {n}",
+  "row.workers": "Субагенты · {n}",
   "row.subagent_badge": "🤖×{n}",
   "menu.notifications": "Уведомления",
   "quiet.status_off": "Тихий режим: выкл",

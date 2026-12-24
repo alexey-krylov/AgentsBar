@@ -73,6 +73,8 @@ To preview the menu with a temporary database: `AGENTS_BAR_HOME="$(mktemp -d)" .
 
 Open a session's submenu to mark a finished turn as read, hide it until its next activity, bookmark it or give it a tag. **Session** holds file and ID actions; Claude sessions also offer a spoken recap and confirmed deletion. Project, branch, model and context rows appear when the source reports them.
 
+**Grouping** can fold Hooch workers into the parent submenu, show an inline tree or keep the list flat. Native Claude Code and Codex workers appear as status details in the owning session submenu when hooks or rollout metadata identify them. They have no independent chat actions.
+
 **Tools** controls notifications (quiet hours, pauses, banner or voice), keep-awake, grouping, compact counters and *Show provider*, which turns the row logos on and off. **Stats → Today** shows activity by source since midnight, with Claude's token and model breakdown and Kimi's token counts.
 
 Run `bin/install-notification-senders` to give each source its own notification sender with its own icon. It builds small apps under `~/Applications/Agents Bar Senders` from the installed terminal-notifier and the extensions' artwork; allow notifications for each when macOS asks, and run it again after an icon or terminal-notifier update.

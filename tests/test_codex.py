@@ -65,6 +65,16 @@ class CodexTests(unittest.TestCase):
         clients = {s["client"]: s.get("display_client") for s in self.sessions()}
         self.assertEqual({"vscode": "VSCodium", "terminal": None}, clients)
 
+    def test_spawned_workers_roll_up_only_to_their_owning_chat(self):
+        self.file()
+        for native, parent in ((SECOND, FIRST), (THIRD, SECOND)):
+            path = self.file(native, source={"subagent": {"thread_spawn": {
+                "parent_thread_id": parent, "agent_nickname": "Reviewer"}}})
+            self.append(path, event("task_started", 970))
+        for _ in range(2):
+            main, = self.sessions()
+            self.assertEqual(main["worker_details"], [dict(title="Reviewer", phase="working")] * 2)
+
     def test_context_and_tool_metadata(self):
         path = self.file()
         self.append(path, event("task_started", 950),

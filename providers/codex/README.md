@@ -27,7 +27,7 @@ For a CLI session with a confirmed completed or interrupted turn, Agents Bar can
 
 ## History and state
 
-The reader scans `sessions/` and `archived_sessions/`. It matches the UUID in a rollout filename to its own `session_meta`, filters service and subagent sessions, and joins current names from `session_index.jsonl`. The first user message and shortened UUID provide fallback titles. The source's version-dependent SQLite database can be absent. The adapter stores offsets, titles and parsed metadata in its own rebuildable cache. A large cold scan can take several ticks; processing resumes at saved offsets. Warm scans stat candidate files and consume new records. An unfinished JSONL record is retried after the next append.
+The reader scans `sessions/` and `archived_sessions/`. It matches the UUID in a rollout filename to its own `session_meta`, filters service sessions, attaches spawned workers to their visible parent using `thread_spawn.parent_thread_id`, and joins current names from `session_index.jsonl`. The first user message and shortened UUID provide fallback titles. The source's version-dependent SQLite database can be absent. The adapter stores offsets, titles and parsed metadata in its own rebuildable cache. A large cold scan can take several ticks; processing resumes at saved offsets. Warm scans stat candidate files and consume new records. An unfinished JSONL record is retried after the next append.
 
 When a rollout records a tool call and context usage, the submenu shows the reported context window and the tokens used. These values refer to the most recent model call.
 

@@ -63,9 +63,13 @@ def snapshot(raw, owner):
     row = dict(raw)
     if "last_activity_at" not in row:
         raise ValueError("Missing last_activity_at")
-    for field in ("cwd", "client", "model", "group", "executor", "project_dir", "git_branch", "last_tool_use"):
+    for field in ("cwd", "client", "model", "group", "group_id", "executor", "project_dir", "git_branch", "last_tool_use"):
         if row.get(field) is not None and not isinstance(row[field], str):
             raise ValueError("Invalid " + field)
+    details = row.get("worker_details", [])
+    if not isinstance(details, list) or not all(isinstance(w, dict) and isinstance(w.get("title"), str)
+                                                and w.get("phase") in PHASES for w in details):
+        raise ValueError("Invalid worker details")
     if "is_worker" in row and type(row["is_worker"]) is not bool:
         raise ValueError("Invalid worker flag")
     if row.get("parent_native_id") is not None:

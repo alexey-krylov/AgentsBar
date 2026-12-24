@@ -102,11 +102,21 @@ def update_thread(state, row, native):
             return
         state["identified"] = True
         state["client"] = client_for(payload)
+        source = payload.get("source")
+        agent = source.get("subagent") if isinstance(source, dict) else None
+        spawn = agent.get("thread_spawn") if isinstance(agent, dict) else None
+        state.pop("parent", None)
+        if isinstance(spawn, dict):
+            parent = spawn.get("parent_thread_id")
+            if isinstance(parent, str) and re.fullmatch(UUID, parent.lower()) and parent.lower() != native:
+                state["parent"] = parent.lower()
+                names = [spawn.get(k) for k in ("agent_nickname", "agent_role")]
+                state["worker_title"] = " · ".join(v[:64] for v in names if isinstance(v, str) and v) or native[:8]
         state["cwd"] = payload.get("cwd")
         state["inherited"] = bool(payload.get("forked_from_id") or state.get("inherited"))
         state.setdefault("activity", when)
         return
-    if not state.get("client"):
+    if not state.get("client") and not state.get("parent"):
         return
     if state.get("inherited"):
         # Trust an explicitly attributed turn if present in a newer wire format.
@@ -114,6 +124,8 @@ def update_thread(state, row, native):
                 and payload.get("thread_id") == native):
             return
         state["inherited"] = False
+    if state.get("parent") and kind != "event_msg":
+        return
     if kind == "turn_context":
         if isinstance(payload.get("model"), str):
             state["model"] = payload["model"]
@@ -135,13 +147,17 @@ def update_thread(state, row, native):
         state.update(phase="idle", activity=when, state_since=when)
         if event == "task_complete":
             final = payload.get("last_agent_message")
-            if isinstance(final, str):
+            if not state.get("parent") and isinstance(final, str):
                 state["reply_tail"] = final.rstrip()[-2048:]
             state["completed_at"] = when
         else:
             state.pop("completed_at", None)
         state.pop("turn", None)
     elif event in ("user_message", "agent_message", "token_count", "item_completed"):
+        if state.get("parent"):
+            if state.get("phase") == "working" and (not turn or turn == state.get("turn")):
+                state["activity"] = when
+            return
         if event == "token_count":
             record_limits(state, payload.get("rate_limits"), when)
         if event == "token_count" and isinstance(payload.get("info"), dict):
@@ -170,7 +186,7 @@ def connect_cache(request):
         try:
             root = Path(directory)
             root.mkdir(parents=True, exist_ok=True)
-            path = str(root / "codex-index-v3.sqlite")
+            path = str(root / "codex-index-v4.sqlite")
         except OSError:
             pass
     try:
@@ -414,6 +430,7 @@ def collect(request, wanted=None, quota=None):
             cutoff = min(now - ttl, since)
             items = candidates(root, None if wanted is None else wanted[sid], cutoff, errors,
                                fresh_hook_ids(store, cutoff) if wanted is None else set())
+            workers = {}
             for _, path, native, archived, stat in items:
                 key = (sid, native)
                 if key in found:
@@ -425,6 +442,14 @@ def collect(request, wanted=None, quota=None):
                     continue
                 if not state.get("caught_up"):
                     errors.append("Indexing Codex history")
+                if state.get("parent") and not archived and wanted is None:
+                    phase = state.get("phase", "unknown") if state.get("caught_up") else "unknown"
+                    if phase == "working" and now - (state.get("activity") or 0) > ttl:
+                        phase = "unknown"
+                    if phase == "idle" and state.get("completed_at") is None:
+                        phase = "unknown"
+                    workers.setdefault(native, (state["parent"], dict(title=state["worker_title"], phase=phase)))
+                    continue
                 if not state.get("identified") or not state.get("client"):
                     if not state.get("identified"):
                         failed.add(sid)
@@ -442,6 +467,14 @@ def collect(request, wanted=None, quota=None):
                                   archived, now, ttl)
                 if wanted is not None or record["last_activity_at"] >= since or record["phase"] == "working":
                     found[key] = record, store, root, path
+            # Child rollouts are evidence for their owning chat, never independent actions.
+            for native, (parent, detail) in workers.items():
+                seen = {native}
+                while parent in workers and parent not in seen:
+                    seen.add(parent)
+                    parent = workers[parent][0]
+                if (sid, parent) in found:
+                    found[sid, parent][0].setdefault("worker_details", []).append(detail)
             if quota is not None:
                 saved = db.execute("SELECT bucket,observed,windows FROM account_limits WHERE root=? ORDER BY bucket",
                                    (str(root),))

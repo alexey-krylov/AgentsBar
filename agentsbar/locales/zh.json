@@ -66,6 +66,7 @@
   "stats.top_projects": "活跃项目：",
   "stats.models": "模型：",
   "stats.subagents": "今日子代理：{n}",
+  "row.workers": "子代理 · {n}",
   "row.subagent_badge": "🤖×{n}",
   "menu.notifications": "通知",
   "quiet.status_off": "勿扰时段：关闭",

@@ -222,6 +222,7 @@ def session(store_id, client, path, meta, live, request, db):
         "transcript_path": str(path.with_name("transcript.json")),
         "actions": ["reveal_folder"],
     }
+    row["failed"] = phase == "idle" and meta.get("lastOutcome") == "failed"
     delegation = meta.get("delegatedFrom")
     row["is_worker"] = isinstance(delegation, dict)
     if row["is_worker"] and isinstance(delegation.get("by"), str):
@@ -266,6 +267,20 @@ def first_workspace_folder(section):
     return None
 
 
+def workspace_groups(section):
+    path = section / "layout.json"
+    if path.is_symlink():
+        return {}
+    try:
+        layout = json.loads(path.read_bytes())
+        if isinstance(layout, dict) and layout.get("schemaVersion") == 2 and isinstance(layout.get("groups"), list):
+            return {g["id"]: g for g in layout["groups"] if isinstance(g, dict)
+                    and isinstance(g.get("id"), str) and isinstance(g.get("name"), str)}
+    except READ_ERRORS:
+        pass
+    return {}
+
+
 def read_store(store_id, store, request, db, wanted=None):
     """Lookup reads only the requested ids in each section, including after a move."""
     root, client, optional = store
@@ -292,6 +307,7 @@ def read_store(store_id, store, request, db, wanted=None):
         except OSError:
             partial = True
             continue
+        groups = workspace_groups(section)
         fallback_folder = None
         read_workspace = False
         for child in children:
@@ -305,6 +321,12 @@ def read_store(store_id, store, request, db, wanted=None):
                     continue
                 meta = get_meta(path, db)
                 row = session(store_id, client, path, meta, live.get(child.name), request, db)
+                group_id = meta.get("groupId")
+                if isinstance(group_id, str) and group_id in groups:
+                    group = groups[group_id]
+                    row.update(group=group["name"], group_id=section.name + "/" + group_id)
+                    if type(group.get("order")) is int:
+                        row["group_order"] = group["order"]
                 if not row.get("cwd") and section.name not in ("_none", "_chats"):
                     if not read_workspace:
                         fallback_folder = first_workspace_folder(section)

@@ -45,7 +45,7 @@ def tsv(root, filename):
         return
 
 
-def snapshots(root):
+def snapshots(root, since=0):
     parents, children = {}, {}
     for row in tsv(root, "agent-state.tsv"):
         if len(row) < 5 or not IDENTIFIER.fullmatch(row[0]) or row[1] not in ("waiting", "working", "idle"):
@@ -57,10 +57,12 @@ def snapshots(root):
         state_since = int(row[5]) if len(row) >= 6 and row[5].isdigit() else timestamp
         parents[row[0]] = (row[1], timestamp, row[3], row[4], state_since)
     for row in tsv(root, "agent-state.subagents.tsv"):
-        if len(row) < 6 or row[3] != "working" or not IDENTIFIER.fullmatch(row[1]):
+        if len(row) < 6 or row[3] not in ("working", "stopped") or not IDENTIFIER.fullmatch(row[1]):
             continue
         try:
-            children.setdefault(row[0], {})[row[1]] = (int(row[5]), int(row[4]))
+            if row[3] == "stopped" and int(row[5]) < since:
+                continue
+            children.setdefault(row[0], {})[row[1]] = (int(row[5]), int(row[4]), row[2], row[3])
         except ValueError:
             continue
     return parents, children
@@ -119,10 +121,17 @@ def session(store, path, db, now, since, parents, children, groups, archived, li
     phase = original_phase
     watchdog = int(store.get("watchdog_seconds", 90))
     active = []
-    for aid, (child_ts, child_since) in children.get(sid, {}).items():
+    details = []
+    for aid, (child_ts, child_since, role, status) in children.get(sid, {}).items():
+        title = f"{role} · {aid[:8]}" if role else aid[:8]
+        if status == "stopped":
+            if child_ts >= since:
+                details.append(dict(title=title, phase="idle"))
+            continue
         age = now - child_ts
         if age <= watchdog or (age <= 1800 and pending_child(path.with_suffix("") / "subagents" / f"agent-{aid}.jsonl")):
             active.append((child_ts, child_since))
+            details.append(dict(title=title, phase="working"))
     last = timestamp
     if phase in ("working", "waiting") or active:
         last = max([timestamp, written] + [updated for updated, _ in active])
@@ -168,7 +177,7 @@ def session(store, path, db, now, since, parents, children, groups, archived, li
         "last_activity_at": last, "phase": phase, "client": client, "actions": actions,
         "display_client": "CLI" if client == "terminal" else display_client,
         "cwd": cwd, "model": meta.get("model"), "group": groups.get(sid),
-        "archived": sid in archived, "subagents": len(active), "group_order": group_order.get(groups.get(sid)),
+        "archived": sid in archived, "subagents": len(active), "worker_details": details, "group_order": group_order.get(groups.get(sid)),
         "project_dir": project_dir, "project": core._project_name(project_dir, path.parent.name),
         "git_branch": branch,
         "is_worktree": sidecars.is_worktree_checkout(cwd), "folder_action_target": "cwd",
@@ -211,7 +220,7 @@ def collect(request, keys=None):
                 if not root.is_dir():
                     partial |= "stores" in request["config"]
                     continue
-                parents, children = snapshots(root)
+                parents, children = snapshots(root, cutoff)
                 targets = requested if keys is not None else parents.keys()
                 files, incomplete = paths(root, targets)
                 if not incomplete and root.is_dir():

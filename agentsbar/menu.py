@@ -98,44 +98,58 @@ def render(rows, recent, marks, providers, config, now, prefs, errors, source_in
         duration = core._humanize_age(config["window_sec"], lang())
         lines.append(presentation._dim(t("menu.no_sessions", duration=duration)) + " | " + presentation.PASSIVE)
 
-    def flat(members):
-        previous = None
-        for rank, tree in families(members):
-            if previous is not None and previous != rank:
-                lines.append("---")
-            root = tree[0][0][2]
-            fold = (root["key"]["provider_id"] == "hooch" and rank > 0
-                    and options.get("collapse_finished", False))
-            for item, branch in tree:
-                indent = "--" if fold and branch else ""
-                lines.extend(session_lines(item, indent, providers, config, collisions, now, logos=logos, branch=branch))
-            previous = rank
+    mode = config["grouping"]
 
-    if config["grouping"] == "submenu":
-        groups = {}
-        ungrouped = []
-        for item in items:
-            row = item[2]
-            if row.get("group"):
-                key = (row["key"]["provider_id"], row["key"]["store_id"], clean(row["group"]))
-                groups.setdefault(key, []).append(item)
-            else:
-                ungrouped.append(item)
-        def sidebar_position(pair):
-            order = pair[1][0][2].get("group_order")
-            return len(groups) if order is None else order
+    def show_family(rank, tree, indent=""):
+        parent = tree[0][0]
+        children = tree[1:]
+        root = parent[2]
+        fold = mode == "submenu" or (mode == "inline" and root["key"]["provider_id"] == "hooch"
+                                     and rank > 0 and options.get("collapse_finished", False))
+        nested = []
+        if fold:
+            children.sort(key=lambda pair: pair[0][2]["phase"] != "waiting")
+        for child, branch in children:
+            nested.extend(session_lines(child, indent + ("--" if fold else ""), providers, config,
+                                        collisions, now, logos=logos, branch="" if fold else branch))
+        lines.extend(session_lines(parent, indent, providers, config, collisions, now, logos=logos,
+                                   descendants=[child[2] for child, _ in children] if fold else [],
+                                   child_lines=nested if fold else []))
+        if not fold:
+            lines.extend(nested)
 
-        for (_, _, label), members in sorted(groups.items(), key=sidebar_position):
-            by_rank = Counter(i[0] for i in members)
-            counters = " ".join(ICONS[n] + (str(by_rank[n]) if by_rank[n] > 1 else "") for n in sorted(by_rank))
-            lines.append(counters + " · " + label + " | shell=/usr/bin/true terminal=false refresh=false font=Menlo")
-            for item in members:
-                lines.extend(session_lines(item, "--", providers, config, collisions, now, logos=logos))
-        if groups and ungrouped:
+    groups = {}
+    ungrouped = []
+    trees = families(items) if mode != "flat" else [(item[0], [(item, "")]) for item in items]
+    for rank, tree in trees:
+        row = tree[0][0][2]
+        if mode == "submenu" and row.get("group"):
+            key = (row["key"]["provider_id"], row["key"]["store_id"], row.get("group_id") or row["group"])
+            if key not in groups:
+                groups[key] = (row, [])
+            groups[key][1].append((rank, tree))
+        else:
+            ungrouped.append((rank, tree))
+
+    def sidebar_position(group):
+        order = group[0].get("group_order")
+        return len(groups) if order is None else order
+
+    for header, members in sorted(groups.values(), key=sidebar_position):
+        label = clean(header["group"])
+        by_rank = Counter(rank for rank, _ in members)
+        counters = " ".join(ICONS[n] + (str(by_rank[n]) if by_rank[n] > 1 else "") for n in sorted(by_rank))
+        lines.append(counters + " · " + label + " | shell=/usr/bin/true terminal=false refresh=false font=Menlo")
+        for rank, tree in members:
+            show_family(rank, tree, "--")
+    if groups and ungrouped:
+        lines.append("---")
+    previous = None
+    for rank, tree in ungrouped:
+        if previous is not None and previous != rank:
             lines.append("---")
-        flat(ungrouped)
-    else:
-        flat(items)
+        show_family(rank, tree)
+        previous = rank
 
     lines += ["---", t("menu.refresh") + " | refresh=true sfimage=arrow.clockwise"]
     if bookmarks:

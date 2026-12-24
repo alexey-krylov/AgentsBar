@@ -66,6 +66,7 @@
   "stats.top_projects": "Top-Projekte:",
   "stats.models": "Modelle:",
   "stats.subagents": "Subagents heute: {n}",
+  "row.workers": "Unteragenten · {n}",
   "row.subagent_badge": "🤖×{n}",
   "menu.notifications": "Benachrichtigungen",
   "quiet.status_off": "Stille Stunden: aus",

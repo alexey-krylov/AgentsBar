@@ -51,7 +51,7 @@ Remove the store ID to restore polling. Remove the editor hook before uninstalli
 
 ## Worker sessions
 
-Delegated sessions appear below their parent. A request for input brings the whole family to the top. Each row opens its own conversation. Workers with no visible parent remain accessible. The menu bar shows active workers separately with ↳. In-process tools remain part of the original session.
+Choose Tools → Grouping to display delegated sessions. Submenu mode keeps a family on one row inside its workspace group. Hover to open the parent and its workers. The badge ↳2/5 means two out of five workers are active, ❓ marks requests and ⚠ marks failures. Inline mode draws the tree below the parent. Flat mode lists each session independently. A request for input brings the whole family to the top. Each row opens its own conversation. Workers with no visible parent remain accessible. The menu bar shows active workers separately with ↳. In-process tools remain part of the original session.
 
 These optional booleans go inside `providers.hooch` in config.json. The example shows the defaults.
 
@@ -66,5 +66,5 @@ These optional booleans go inside `providers.hooch` in config.json. The example 
 
 - `speak_workers` enables speech on worker completion and idle reminders. Requests for input, banners and sounds keep their usual settings.
 - `speak_queued_turns` enables speech when an unpaused message is waiting. Detecting these replies requires the TurnEnd hook above and Hooch Code 1.11.1 or later. Older hooks can still identify workers from session metadata.
-- `collapse_finished` moves the children of an inactive family into the parent's submenu.
+- `collapse_finished` in inline mode moves the children of an inactive family into the parent's submenu.
 - Turn off `separate_worker_count` to count workers with other sessions.

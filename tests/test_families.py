@@ -14,11 +14,11 @@ def session(name, parent=None, phase="working", store="default"):
 
 
 class FamilyTest(unittest.TestCase):
-    def menu(self, *sessions, compact=False, **options):
-        config = dict(DEFAULTS, compact=compact, providers={"hooch": options})
+    def menu(self, *sessions, compact=False, mode="inline", **options):
+        config = dict(DEFAULTS, compact=compact, providers={"hooch": options, "claude": {"enabled": False}})
         rows = dict(sessions)
         with patch("agentsbar.footer.footer_lines", return_value=[]), patch("agentsbar.rows.menu_image", return_value=""):
-            lines, items = render(rows, set(rows), {}, {}, config, 100, {}, [], [])
+            lines, items = render(rows, set(rows), {}, {}, config, 100, {"grouping": mode}, [], [])
         self.assertEqual(len(items), len(rows))
         return lines[0], [line for line in lines if "param2=provider-open " in line and "font=Menlo" in line]
 
@@ -52,6 +52,43 @@ class FamilyTest(unittest.TestCase):
     def test_fold_finished_workers_into_parent_submenu(self):
         parts = [session("Parent", phase="idle"), session("Child", "Parent", "idle")]
         _, lines = self.menu(*parts, collapse_finished=True)
-        self.assertTrue(lines[1].startswith("--└─ "))
+        self.assertTrue(lines[1].startswith("--"))
         _, lines = self.menu(*parts)
         self.assertTrue(lines[1].startswith("└─ "))
+
+    def test_submenu_groups_workers_under_parent_inside_named_group(self):
+        root = session("Main")
+        root[1]["group"] = "Project"
+        failed = session("Failed", "Main", "idle")
+        failed[1]["failed"] = True
+        parts = [root, failed, session("Busy", "Main"), session("Waiting", "Main", "waiting")]
+        _, lines = self.menu(*parts, mode="submenu")
+        self.assertIn("↳2/3 ❓1 ⚠1", lines[0])
+        self.assertTrue(lines[0].startswith("--"))
+        self.assertTrue(all(line.startswith("----") for line in lines[1:]))
+        self.assertIn("Waiting", lines[1])
+        _, flat = self.menu(*parts, mode="flat")
+        self.assertEqual(len(flat), 4)
+        self.assertFalse(any(line.startswith("--") or "└─" in line for line in flat))
+
+    def test_active_family_takes_one_top_level_line(self):
+        parts = [session("Main")] + [session(str(i), "Main") for i in range(9)]
+        _, lines = self.menu(*parts, mode="submenu")
+        self.assertEqual(sum(not line.startswith("--") for line in lines), 1)
+        self.assertIn("↳9/9", lines[0])
+
+    def test_native_workers_are_details_without_fake_actions(self):
+        for provider in ("codex", "claude"):
+            key = dict(provider_id=provider, store_id="default", native_id="root")
+            row = snapshot(dict(key=key, title="Main", actions=["open"], phase="working",
+                                last_activity_at=90, worker_details=[dict(title="Explore", phase="working"),
+                                                                    dict(title="Review", phase="idle")]), provider)
+            token = key_token(key)
+            with patch("agentsbar.footer.footer_lines", return_value=[]), patch("agentsbar.rows.menu_image", return_value=""):
+                lines, items = render({token: row}, {token}, {}, {}, DEFAULTS, 100, {}, [], [])
+            self.assertEqual(len(items), 1)
+            self.assertIn("↳1/2", lines[2])
+            for title in ("Explore", "Review"):
+                detail, = [line for line in lines if title in line]
+                self.assertTrue(detail.startswith("--"))
+                self.assertNotIn("shell=", detail)
