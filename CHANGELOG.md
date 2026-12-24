@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-24
 
 Grouping now folds Hooch workers under their parent in submenu mode. Claude Code and Codex show native worker details in the owning chat menu. Completed workers and intermediate queued replies are silent by default. [Configure the menu and speech](providers/hooch/README.md#worker-sessions).
 
